@@ -107,36 +107,36 @@ export const PROJECTS: Project[] = [
     title: 'CineVault',
     category: 'Web Application',
     date: 'July 2026',
-    description: 'A high-performance, client-side cinematic discovery and digital asset management platform. CineVault is engineered with zero-latency in-memory caching, multi-tiered fuzzy query routing, active API abort pipelines, and adaptive CSS layouts. It represents a masterclass in modern vanilla JavaScript optimization, ensuring reliable, fluid, desktop-grade performances across all standard user devices and varied network conditions.',
-    tags: ['JavaScript', 'HTML5', 'CSS3', 'OMDb API', 'LRU Cache', 'AbortController', 'Fuzzy Search', 'Deep Linking', 'User Experience', 'Performance Optimization'],
+    description: 'An IMDb-level, real-world production movie discovery platform built with Vanilla HTML5, CSS3, ES6+ JavaScript, and the OMDb API. Features a glassmorphic dark/light design system, automated weekly catalog sync, category-strict recommendation engine, local storage watchlist & favourites persistence, and <50ms repeat-load caching.',
+    tags: ['JavaScript (ES6+)', 'HTML5', 'CSS3', 'OMDb API', 'LocalStorage', 'Glassmorphism', 'Category Engine', 'Performance Opt.'],
     image: 'https://s.wordpress.com/mshots/v1/https%3A%2F%2Fwrap15.github.io%2FCineVault%2F?w=800&h=600',
     link: 'https://wrap15.github.io/CineVault/',
     githubLink: 'https://github.com/Wrap15/CineVault',
     metrics: [
-      { label: 'In-Memory Cache', value: '50 Items', description: 'Native Map-driven LRU cache providing instantaneous query retrievals' },
-      { label: 'Debounce Threshold', value: '260ms', description: 'Intelligent keystroke throttling that reduces API flooding by up to 80%' },
-      { label: 'Query Fallback Rate', value: '4-Tier', description: 'Advanced spelling/parsing router ensuring zero-error search precision' },
-      { label: 'Layout Shift Index', value: '0.00 CLS', description: 'Strict layout geometry frames with animated skeleton shimmers' }
+      { label: 'Repeat Load Speed', value: '< 50ms', description: '7-day TTL LocalStorage caching for instant page loads' },
+      { label: 'Catalog Sync Cycle', value: '7 Days', description: 'Automated weekly background refresh with timestamp tracking' },
+      { label: 'Search Debounce', value: '350ms', description: 'Optimized input throttling with 8s network timeout safeguards' },
+      { label: 'Layout Stability', value: '0.00 CLS', description: 'Hardware-accelerated CSS rendering & skeleton loader frames' }
     ],
-    problemStatement: 'Standard public search tools suffer from high input-field API flooding, network race conditions from fast typing speeds, lookup failures due to regional accents or minor subtitle spelling mismatches, and severe performance bottlenecks on resource-constrained mobile devices running continuous graphics or particle loops.',
-    solutionProvided: 'Designed and deployed a highly integrated, client-only search optimization suite. It features an active 260ms debouncing handler, an AbortController instance manager to aggressively cancel redundant queries, a 4-level query fallback search router (Exact Match ➔ First Word Tokenization ➔ Special Character Strip ➔ Suffix Token Fallback), and an auto-evicting 50-item in-memory LRU cache alongside CPU-aware rendering schedules.',
-    performanceDetails: 'Features CPU-aware drawing lifecycles where active background animations and canvas-based ambient particle fields enter sleep states automatically when the user blurs the browser tab (via visibilitychange listeners), conserving up to 95% of standby GPU and battery resources. Achieved absolute Cumulative Layout Shift (CLS) scores of zero by implementing robust skeleton placeholder cards and aspect-ratio locked media containers.',
-    learnings: 'Mastered the mechanics of JavaScript event cancellation and AbortSignal bindings, designed custom cache eviction strategies (Least Recently Used) utilizing key-ordering in ES6 Maps, structured deep-linking state machines via URLSearchParams synchronization, and achieved fluid DOM renders with zero library overhead.',
+    problemStatement: 'Cinema discovery apps often suffer from erratic API rate limits, inaccurate cross-genre recommendations, lost bookmark states upon browser refreshes, and sluggish initial page paints when loading heavy media posters across varied network conditions.',
+    solutionProvided: 'Engineered a full production web app featuring automated 7-day catalog synchronization, an industry/category-strict recommendation engine ("More Like This" targeting Hollywood, Gujarati, Bollywood, South Indian, Anime, and Web Series), persistent LocalStorage Watchlist & Favourites management, a 5-second time-aware top greeting announcement banner, and fallbacks like TITLES_FALLBACK to guarantee seamless display during API spikes.',
+    performanceDetails: 'Utilizes content-visibility: auto, native image lazy loading, and hardware-accelerated glassmorphic overlays to achieve crisp 60fps animations. Embedded Schema.org JSON-LD microdata for dynamic search engine structured metadata indexing.',
+    learnings: 'Mastered vanilla JavaScript modular architecture (storage.js, categories.js, greetingMessage.js, script.js), persistent cache invalidation algorithms (7-day TTL), Schema.org microdata integration, and responsive glassmorphic design systems.',
     features: [
-      '🎬 4-Tier Fuzzy Fallback Engine — Resolves complex, Hinglish, or mistyped query entries with multi-stage tokenization backups.',
-      '📦 Zero-Latency LRU Cache — Bypasses active network roundtrips for recently viewed search indexes with an auto-evicting 50-item Map.',
-      '🔗 Deep Linking & Share Sync — Syncs movie selection state into URL query strings (`?id=tt...`) with single-click clipboard copying.',
-      '🌓 Adaptive Lighting System — Transitions across highly tailored dark and light viewport aesthetics, persisting user style selection locally.',
-      '✨ Responsive Shimmer Layouts — Delivers immediate visual feedback via hardware-accelerated CSS shimmer skeletons during data fetch events.',
-      '🟢 Score Color-Coding — Highlights ratings dynamically (Green >= 8.0, Gold 6.0-7.9, Red < 6.0) for visual decision-making.'
+      '🌟 2025–2026 Cinema & Automated Catalog Sync — Pre-loaded with 2025-2026 blockbusters and auto-refreshed weekly via localStorage timestamp tracking.',
+      '🎬 Hand-Curated Regional & Industry Collections — Distinct curated categories for Gujarati Cinema, Hollywood Classics, Bollywood, South Indian, Anime, and Web Series.',
+      '🎯 Category-Strict Recommendation Engine — "More Like This" movie modal matching exact industry categories alongside direct "Search Trailer on YouTube" links.',
+      '🌟 Time-Aware Announcement Banner — 5-second auto-disappearing gradient header banner with personalized time-based greetings.',
+      '💾 LocalStorage Watchlist & Favourites — Persistent saved lists rendered in 2:3 aspect ratio cards with glassmorphic controls.',
+      '⚡ Sub-50ms Caching & TITLES_FALLBACK — 7-day LocalStorage metadata caching and network timeout fallback triggers.'
     ],
     architecture: [
-      'LRU Cache Engine: High-speed native Map structure with active item capping.',
-      'Query Cancellation Loop: AbortController hooks destroying incomplete fetch streams.',
-      'Battery Saver Routine: GPU loop sleep mode triggered by page visibility signals.',
-      'State Route Manager: Two-way dynamic synchronization of view states with URL parameter objects.'
+      'Modular Script Architecture: Clean separation across storage.js, categories.js, greetingMessage.js, and script.js.',
+      'Persistent Cache Engine: 7-day local storage TTL invalidation and automatic timestamp verification.',
+      'Category-Strict Matcher: Algorithmic industry-matching matrix for relevant movie recommendations.',
+      'Structured SEO Layer: Dynamic Schema.org JSON-LD microdata generation.'
     ],
-    challenges: 'Preventing async race conditions where an older, delayed network fetch resolves after a newer query, causing severe search UI flickering and incorrect listings. Resolved by binding a unique tracking token and an active AbortController signal to each keystroke event, instantly terminating stale requests and resolving the latest query with absolute precision.'
+    challenges: 'Ensuring recommendation accuracy and preventing empty states when remote APIs experience latency spikes. Solved by implementing category-strict filtering rules, an 8-second request timeout, and TITLES_FALLBACK backup catalogs to guarantee uninterrupted browsing.'
   },
   {
     id: '1',
@@ -228,6 +228,65 @@ export const PROJECTS: Project[] = [
     ],
     challenges: 'Keeping line graphics sharp on Retina displays. Handled by multiplying canvas dimensions by the active device pixel ratio and adjusting the scale settings accordingly.'
   }
+];
+
+export interface TechStackFilter {
+  id: string;
+  label: string;
+  match: (project: Project) => boolean;
+}
+
+export const TECH_STACK_FILTERS: TechStackFilter[] = [
+  {
+    id: 'all',
+    label: 'All',
+    match: () => true,
+  },
+  {
+    id: 'react',
+    label: 'React',
+    match: (project) => project.tags.some((t) => /react/i.test(t)),
+  },
+  {
+    id: 'nextjs',
+    label: 'Next.js',
+    match: (project) => project.tags.some((t) => /next\.js/i.test(t)),
+  },
+  {
+    id: 'typescript',
+    label: 'TypeScript',
+    match: (project) => project.tags.some((t) => /typescript/i.test(t)),
+  },
+  {
+    id: 'javascript',
+    label: 'JavaScript',
+    match: (project) => project.tags.some((t) => /javascript|vanilla js|html5 canvas/i.test(t)),
+  },
+  {
+    id: 'tailwind',
+    label: 'Tailwind CSS',
+    match: (project) => project.tags.some((t) => /tailwind/i.test(t)),
+  },
+  {
+    id: 'zustand',
+    label: 'Zustand',
+    match: (project) => project.tags.some((t) => /zustand/i.test(t)),
+  },
+  {
+    id: 'framer',
+    label: 'Framer Motion',
+    match: (project) => project.tags.some((t) => /framer motion/i.test(t)),
+  },
+  {
+    id: 'firebase',
+    label: 'Firebase',
+    match: (project) => project.tags.some((t) => /firebase|firestore/i.test(t)),
+  },
+  {
+    id: 'apis',
+    label: 'REST APIs',
+    match: (project) => project.tags.some((t) => /api|axios|postman/i.test(t)),
+  },
 ];
 
 export const EDUCATION: Education[] = [

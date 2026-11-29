@@ -11,13 +11,52 @@ interface ProjectCardProps {
   index: number;
   onClick: () => void;
   highlightedTag?: string | null;
+  instantReveal?: boolean;
+  activeFilterId?: string;
 }
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({ project, index, onClick, highlightedTag }) => {
+const isTagMatchedByFilter = (tag: string, filterId?: string): boolean => {
+  if (!filterId || filterId === 'all') return false;
+  switch (filterId) {
+    case 'react':
+      return /react/i.test(tag);
+    case 'nextjs':
+      return /next\.js/i.test(tag);
+    case 'typescript':
+      return /typescript/i.test(tag);
+    case 'javascript':
+      return /javascript|vanilla js|html5 canvas/i.test(tag);
+    case 'tailwind':
+      return /tailwind/i.test(tag);
+    case 'zustand':
+      return /zustand/i.test(tag);
+    case 'framer':
+      return /framer motion/i.test(tag);
+    case 'firebase':
+      return /firebase|firestore/i.test(tag);
+    case 'apis':
+      return /api|axios|postman/i.test(tag);
+    default:
+      return false;
+  }
+};
+
+export const ProjectCard: React.FC<ProjectCardProps> = ({
+  project,
+  index,
+  onClick,
+  highlightedTag,
+  instantReveal = false,
+  activeFilterId,
+}) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [isIntersected, setIsIntersected] = React.useState(false);
+  const [isIntersected, setIsIntersected] = React.useState(instantReveal);
 
   React.useEffect(() => {
+    if (instantReveal) {
+      setIsIntersected(true);
+      return;
+    }
     if (!cardRef.current) return;
 
     const observer = new IntersectionObserver(
@@ -106,16 +145,26 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, index, onClic
   const hasActiveHighlight = !!highlightedTag;
   const isMatching = highlightedTag ? project.tags.includes(highlightedTag) : false;
 
+  const orderedTags = React.useMemo(() => {
+    if (!activeFilterId || activeFilterId === 'all') return project.tags;
+    const matched = project.tags.filter((t) => isTagMatchedByFilter(t, activeFilterId));
+    const rest = project.tags.filter((t) => !isTagMatchedByFilter(t, activeFilterId));
+    return [...matched, ...rest];
+  }, [project.tags, activeFilterId]);
+
+  const visibleTags = orderedTags.slice(0, 4);
+  const remainingTagCount = Math.max(0, orderedTags.length - visibleTags.length);
+
   return (
     <motion.div
       ref={cardRef}
-      initial={{ opacity: 0, scale: 0.96, y: 35 }}
-      animate={isIntersected ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-      transition={{ 
-        duration: 0.75, 
-        delay: index * 0.12, 
-        ease: [0.16, 1, 0.3, 1] 
-      }}
+      initial={instantReveal ? { opacity: 0, y: 12 } : { opacity: 0, scale: 0.96, y: 35 }}
+      animate={isIntersected || instantReveal ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+      transition={
+        instantReveal
+          ? { duration: 0.2, delay: Math.min(index * 0.03, 0.12), ease: [0.16, 1, 0.3, 1] }
+          : { duration: 0.75, delay: index * 0.12, ease: [0.16, 1, 0.3, 1] }
+      }
       style={{
         rotateX: smoothRotateX,
         rotateY: smoothRotateY,
@@ -176,13 +225,37 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, index, onClic
         </div>
 
         {/* Title & Description */}
-        <div onClick={onClick} className="flex-1 mb-5">
+        <div onClick={onClick} className="flex-1 mb-4">
           <h3 className="text-xl font-serif font-bold text-neutral-900 dark:text-white group-hover:text-emerald-500 transition-colors duration-200 leading-tight mb-2">
             {project.title}
           </h3>
-          <p className="text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed line-clamp-2">
+          <p className="text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed line-clamp-2 mb-3">
             {project.description}
           </p>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
+            {visibleTags.map((tag, idx) => {
+              const isMatched =
+                highlightedTag === tag || isTagMatchedByFilter(tag, activeFilterId);
+              return (
+                <React.Fragment key={tag}>
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <span
+                    className={cn(
+                      isMatched && 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                    )}
+                  >
+                    {tag}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+            {remainingTagCount > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">+{remainingTagCount}</span>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Premium Recruiter-Facing Metrics Row */}

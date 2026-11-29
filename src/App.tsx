@@ -43,11 +43,12 @@ import {
   FileText,
   Kanban
 } from 'lucide-react';
-import { PROJECTS, EDUCATION, SKILLS, Project } from './constants';
+import { PROJECTS, EDUCATION, SKILLS, TECH_STACK_FILTERS, Project } from './constants';
 import { cn } from './lib/utils';
 import { submitContactForm } from './firebase';
 import { ProjectDetailPanel } from './components/ProjectDetailPanel';
 import { ProjectCard } from './components/ProjectCard';
+import { ProjectFilterBar } from './components/ProjectFilterBar';
 import { Particle3DField } from './components/Particle3DField';
 import { SuccessConfetti } from './components/SuccessConfetti';
 import { HoverPreviewTooltip } from './components/HoverPreviewTooltip';
@@ -136,8 +137,7 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
           </button>
 
           <motion.a
-            href="https://drive.google.com/file/d/1JSKxzXl2HKSGffpkCo5HuOnyy8Mnoeyt/view?usp=drive_link"
-            download="Dhaval_Panchal_Resume.pdf"
+            href="/assets/aistudio/Dhaval_s_ResUME_343b6deb.pdf"
             target="_blank"
             rel="noopener noreferrer"
             initial={{ opacity: 0, scale: 0.9 }}
@@ -214,15 +214,14 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
               <div className="pt-2 flex flex-col gap-3">
                 {/* Mobile resume quick link */}
                 <a
-                  href="https://drive.google.com/file/d/1JSKxzXl2HKSGffpkCo5HuOnyy8Mnoeyt/view?usp=drive_link"
-                  download="Dhaval_Panchal_Resume.pdf"
+                  href="/assets/aistudio/Dhaval_s_ResUME_343b6deb.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={playResumeChime}
                   className="w-full text-center py-3 rounded-xl bg-emerald-500 text-neutral-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-500/10 cursor-pointer active:scale-98 transition-transform"
                 >
                   <GraduationCap size={16} />
-                  Download Resume
+                  View Resume
                 </a>
                 
                 {/* Quick Social Contacts in mobile panel */}
@@ -735,7 +734,18 @@ const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
                 <span>View Projects</span>
                 <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </motion.a>
-              
+
+              {/* Quick Resume Link */}
+              <a 
+                href="/assets/aistudio/Dhaval_s_ResUME_343b6deb.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={playResumeChime}
+                className="w-full sm:w-auto px-4.5 py-2.5 sm:px-5.5 sm:py-3 rounded-full bg-neutral-100/80 hover:bg-neutral-200/90 dark:bg-neutral-900/50 dark:hover:bg-white/10 text-neutral-800 dark:text-neutral-200 border border-neutral-200/50 dark:border-white/10 font-bold transition-all flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer whitespace-nowrap shadow-xs"
+              >
+                <FileText size={15} className="text-emerald-500" />
+                <span>Resume</span>
+              </a>
 
               <div className="w-full sm:w-auto flex items-center justify-center gap-4 bg-neutral-100/50 dark:bg-neutral-900/25 px-4.5 py-2.5 sm:px-5 sm:py-3 rounded-full border border-neutral-200/40 dark:border-white/5 backdrop-blur-sm shadow-2xs md:ml-2">
                 <a href="https://github.com/Wrap15" target="_blank" rel="noreferrer" className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-all duration-200" title="GitHub"><Github size={16} /></a>
@@ -1152,7 +1162,7 @@ const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
   );
 };
 
-const SectionHeader = ({ title, subtitle, icon: Icon, centered = false }: { title: string, subtitle: string, icon?: any, centered?: boolean }) => {
+const SectionHeader = ({ title, subtitle, icon: Icon, centered = false, className }: { title: string, subtitle: string, icon?: any, centered?: boolean, className?: string }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   
   // Track this header's scroll progress through the viewport for interactive parallax
@@ -1178,7 +1188,7 @@ const SectionHeader = ({ title, subtitle, icon: Icon, centered = false }: { titl
       whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.8, ease: "easeOut" }}
-      className={cn("mb-16", centered && "text-center flex flex-col items-center")}
+      className={cn("mb-16", centered && "text-center flex flex-col items-center", className)}
     >
       <div className={cn("flex items-center gap-3 text-emerald-500 mb-4", centered && "justify-center")}>
         {Icon && (
@@ -1267,6 +1277,8 @@ const Projects = ({
 }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [activeTechFilter, setActiveTechFilter] = useState<string>('all');
+  const [hasFiltered, setHasFiltered] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -1275,8 +1287,26 @@ const Projects = ({
     return () => clearTimeout(timer);
   }, []);
 
-  const featuredProjects = PROJECTS.filter(project => project.id !== '4');
-  const archivedProjects = PROJECTS.filter(project => project.id === '4');
+  useEffect(() => {
+    if (highlightedTag) {
+      setActiveTechFilter('all');
+    }
+  }, [highlightedTag]);
+
+  const activeFilterObj =
+    TECH_STACK_FILTERS.find((f) => f.id === activeTechFilter) ?? TECH_STACK_FILTERS[0];
+
+  const filteredProjects = PROJECTS.filter(activeFilterObj.match);
+  const featuredProjects = filteredProjects.filter(project => project.id !== '4');
+  const archivedProjects = filteredProjects.filter(project => project.id === '4');
+
+  const handleSelectTechFilter = (filterId: string) => {
+    setActiveTechFilter(filterId);
+    setHasFiltered(true);
+    if (highlightedTag) {
+      setHighlightedTag(null);
+    }
+  };
 
   return (
     <section id="projects" className="py-16 md:py-32 px-4 sm:px-6 scroll-mt-20 sm:scroll-mt-24">
@@ -1284,7 +1314,16 @@ const Projects = ({
         <SectionHeader 
           title="Portfolio" 
           subtitle="Selected Projects" 
-          icon={Briefcase} 
+          icon={Briefcase}
+          className="mb-8 md:mb-10"
+        />
+
+        <ProjectFilterBar
+          filters={TECH_STACK_FILTERS}
+          activeFilter={activeTechFilter}
+          onSelectFilter={handleSelectTechFilter}
+          projects={PROJECTS}
+          visibleCount={filteredProjects.length}
         />
 
         <AnimatePresence>
@@ -1326,13 +1365,13 @@ const Projects = ({
                   <ProjectSkeleton key={n} />
                 ))}
               </motion.div>
-            ) : (
+            ) : featuredProjects.length > 0 ? (
               <motion.div 
-                key="projects-content"
-                initial={{ opacity: 0, y: 15 }}
+                key={`projects-content-${activeTechFilter}`}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.15 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                 className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"
               >
                 {featuredProjects.map((project, i) => (
@@ -1342,10 +1381,32 @@ const Projects = ({
                     index={i}
                     onClick={() => setSelectedProject(project)}
                     highlightedTag={highlightedTag}
+                    instantReveal={hasFiltered}
+                    activeFilterId={activeTechFilter}
                   />
                 ))}
               </motion.div>
-            )}
+            ) : archivedProjects.length === 0 ? (
+              <motion.div
+                key={`projects-empty-${activeTechFilter}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.16 }}
+                className="py-16 px-6 rounded-2xl border border-neutral-200/60 dark:border-white/[0.05] bg-neutral-50/50 dark:bg-neutral-900/20 text-center space-y-4"
+              >
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                  No projects found matching <strong>{activeFilterObj.label}</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTechFilter('all')}
+                  className="px-4 py-2 rounded-xl bg-emerald-500 text-neutral-950 text-xs font-bold hover:bg-emerald-400 transition-colors cursor-pointer"
+                >
+                  Show All Projects
+                </button>
+              </motion.div>
+            ) : null}
           </AnimatePresence>
 
           {/* Older & Archived Projects Area */}
@@ -1353,8 +1414,10 @@ const Projects = ({
             <motion.div 
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="pt-12 border-t border-neutral-100 dark:border-white/[0.04]"
+              transition={{ duration: 0.3, delay: hasFiltered ? 0 : 0.25 }}
+              className={cn(
+                featuredProjects.length > 0 && "pt-12 border-t border-neutral-100 dark:border-white/[0.04]"
+              )}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
