@@ -3,9 +3,28 @@
 // Reuses a single lazy-loaded AudioContext to comply with browser limits.
 
 let sharedAudioCtx: AudioContext | null = null;
+const SOUND_MUTE_KEY = 'portfolio_sound_muted';
+
+export const isSoundMuted = (): boolean => {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(SOUND_MUTE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+};
+
+export const setSoundMuted = (muted: boolean): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SOUND_MUTE_KEY, muted ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
+  }
+};
 
 const getSharedAudioContext = (): AudioContext | null => {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || isSoundMuted()) return null;
   if (!sharedAudioCtx) {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (AudioContextClass) {
@@ -23,6 +42,7 @@ const getSharedAudioContext = (): AudioContext | null => {
  */
 export const playNavClickSound = () => {
   try {
+    if (isSoundMuted()) return;
     const ctx = getSharedAudioContext();
     if (!ctx) return;
 

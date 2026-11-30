@@ -14,9 +14,23 @@
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-200 antialiased selection:bg-emerald-500/30 selection:text-emerald-200 transition-colors duration-300;
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .glass {

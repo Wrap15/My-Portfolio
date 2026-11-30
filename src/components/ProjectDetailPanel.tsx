@@ -104,7 +104,9 @@ export const ProjectDetailPanel: React.FC<ProjectDetailPanelProps> = ({
               <Award size={20} />
             </div>
             <div>
-              <span className="text-[9px] uppercase tracking-widest font-extrabold text-neutral-400 dark:text-neutral-500 block">Engineering Case Study</span>
+              <span className="text-[9px] uppercase tracking-widest font-extrabold text-neutral-400 dark:text-neutral-500 block">
+                {project.role || 'Engineering Case Study'}
+              </span>
               <h2 className="text-xl font-serif font-bold text-neutral-950 dark:text-white leading-tight">
                 {project.title}
               </h2>
@@ -124,16 +126,19 @@ export const ProjectDetailPanel: React.FC<ProjectDetailPanelProps> = ({
         <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 select-text flex flex-col">
           
           {/* Main Hero Shot & Release Info */}
-          <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/50 dark:border-white/[0.05] shadow-xs shrink-0 mb-2">
+          <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/50 dark:border-white/[0.05] shadow-xs shrink-0 mb-2">
             <img
               src={project.image}
               alt={project.title}
-              className="w-full h-full object-cover object-top"
+              className={cn(
+                "w-full h-full object-cover brightness-[1.03] contrast-[1.02]",
+                project.image.includes('images.unsplash.com') ? "object-center" : "object-top"
+              )}
               referrerPolicy="no-referrer"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/70 via-neutral-950/20 to-transparent flex items-end p-6">
-              <div className="flex items-center gap-2 text-white text-xs font-mono bg-neutral-950/50 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
-                <Calendar size={13} className="text-emerald-400 animate-pulse" />
+            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/65 via-transparent to-transparent flex items-end p-6 pointer-events-none">
+              <div className="flex items-center gap-2 text-white text-xs font-mono bg-neutral-950/60 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
+                <Calendar size={13} className="text-emerald-400" />
                 <span>Production Release: {project.date}</span>
               </div>
             </div>
@@ -185,6 +190,20 @@ export const ProjectDetailPanel: React.FC<ProjectDetailPanelProps> = ({
                     </p>
                   </div>
 
+                  {project.highlights && project.highlights.length > 0 && (
+                    <div className="space-y-3 pt-5 border-t border-neutral-100 dark:border-white/[0.04]">
+                      <h3 className="text-[10px] uppercase tracking-widest font-extrabold text-emerald-600 dark:text-emerald-400 font-mono block">Production Impact Highlights</h3>
+                      <ul className="grid gap-2.5">
+                        {project.highlights.map((item, idx) => (
+                          <li key={idx} className="flex items-start gap-2.5 text-neutral-700 dark:text-neutral-300 text-sm leading-relaxed">
+                            <CheckCircle2 size={15} className="text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
                   {project.features && project.features.length > 0 && (
                     <div className="space-y-4 pt-5 border-t border-neutral-100 dark:border-white/[0.04]">
                       <h3 className="text-[10px] uppercase tracking-widest font-extrabold text-neutral-400 dark:text-neutral-500 font-mono block">Key Features & Deliverables</h3>
@@ -203,9 +222,8 @@ export const ProjectDetailPanel: React.FC<ProjectDetailPanelProps> = ({
                   <div className="space-y-3 pt-5 border-t border-neutral-100 dark:border-white/[0.04]">
                     <h3 className="text-[10px] uppercase tracking-widest font-extrabold text-neutral-400 dark:text-neutral-500 font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                       <span>Integrated Technology Stack</span>
-                      <span className="text-[9px] text-neutral-400 dark:text-neutral-500 normal-case font-mono flex items-center gap-1 font-normal">
-                        <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
-                        Click tag to highlight matching projects
+                      <span className="text-[9px] text-neutral-400 dark:text-neutral-500 normal-case font-mono font-normal">
+                        Click any tag to highlight matching projects
                       </span>
                     </h3>
                     <div className="flex flex-wrap gap-2">

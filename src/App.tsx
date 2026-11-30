@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useSpring, Variants, useTransform, useMotionValue, useMotionTemplate } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig, useScroll, useSpring, Variants, useTransform, useMotionValue, useMotionTemplate } from 'motion/react';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import { 
   Github, 
@@ -41,20 +41,37 @@ import {
   Info,
   BarChart2,
   FileText,
-  Kanban
+  Kanban,
+  Copy,
+  Check,
+  Activity,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
-import { PROJECTS, EDUCATION, SKILLS, TECH_STACK_FILTERS, Project } from './constants';
+import { PROJECTS, EDUCATION, SKILLS, TECH_STACK_FILTERS, Project, SkillCategory } from './constants';
 import { cn } from './lib/utils';
 import { submitContactForm } from './firebase';
 import { ProjectDetailPanel } from './components/ProjectDetailPanel';
-import { ProjectCard } from './components/ProjectCard';
+import { ProjectCard, ProjectLayoutVariant } from './components/ProjectCard';
 import { ProjectFilterBar } from './components/ProjectFilterBar';
+import { ResumeModal } from './components/ResumeModal';
+import { SkillsRadarChart } from './components/SkillsRadarChart';
 import { Particle3DField } from './components/Particle3DField';
 import { SuccessConfetti } from './components/SuccessConfetti';
 import { HoverPreviewTooltip } from './components/HoverPreviewTooltip';
-import { playNavClickSound, playResumeChime, playHoverSound } from './lib/sounds';
+import { CommandPalette } from './components/CommandPalette';
+import { GitHubActivityStrip } from './components/GitHubActivityStrip';
+import { playNavClickSound, playResumeChime, playHoverSound, isSoundMuted, setSoundMuted } from './lib/sounds';
 
-const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React.MouseEvent) => void }) => {
+const Navbar = ({
+  theme,
+  toggleTheme,
+  onOpenResume,
+}: {
+  theme: string;
+  toggleTheme: (e?: React.MouseEvent) => void;
+  onOpenResume: () => void;
+}) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -74,12 +91,12 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
 
   return (
     <nav className={cn(
-      "fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-6 sm:px-10 pt-4 pb-8 mb-5 md:mb-0",
+      "fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-8 lg:px-10 py-3 sm:py-3.5",
       isScrolled 
-        ? "bg-white/90 dark:bg-neutral-950/90 backdrop-blur-md border-b border-neutral-200/50 dark:border-white/5 pt-3 pb-8" 
-        : "bg-transparent"
+        ? "bg-white/92 dark:bg-neutral-950/92 backdrop-blur-md border-b border-neutral-200/60 dark:border-white/[0.06] shadow-2xs" 
+        : "bg-white/60 dark:bg-neutral-950/60 backdrop-blur-xs md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none"
     )}>
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -93,13 +110,13 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
           }}
-          className="text-xl font-serif italic font-bold tracking-tight text-neutral-950 dark:text-white cursor-pointer select-none"
+          className="text-xl font-serif italic font-bold tracking-tight text-neutral-950 dark:text-white cursor-pointer select-none whitespace-nowrap shrink-0"
         >
           Dhaval<span className="text-emerald-500">.</span>
         </motion.div>
 
         {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-6 lg:gap-7">
           {navLinks.map((link, i) => (
             <motion.a
               key={link.name}
@@ -108,33 +125,35 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
               onClick={playNavClickSound}
-              className="text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-colors animate-fade-in"
+              className="text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-colors animate-fade-in whitespace-nowrap"
             >
               {link.name}
             </motion.a>
           ))}
-          
-          <button
-            onClick={(e) => {
-              playNavClickSound();
-              toggleTheme(e);
-            }}
-            className="relative p-2 w-9 h-9 flex items-center justify-center overflow-hidden rounded-full hover:bg-neutral-100 dark:hover:bg-white/5 text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-all shadow-sm border border-neutral-200 dark:border-white/10"
-            aria-label="Toggle theme"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={theme}
-                initial={{ opacity: 0, scale: 0.6, rotate: -45, filter: "blur(4px)" }}
-                animate={{ opacity: 1, scale: 1, rotate: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 0.6, rotate: 45, filter: "blur(4px)" }}
-                transition={{ duration: 0.25, ease: "easeInOut" }}
-                className="flex items-center justify-center shrink-0"
-              >
-                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-              </motion.div>
-            </AnimatePresence>
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={(e) => {
+                playNavClickSound();
+                toggleTheme(e);
+              }}
+              className="relative p-2 w-10 h-10 flex items-center justify-center overflow-hidden rounded-full hover:bg-neutral-100 dark:hover:bg-white/5 text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-all shadow-sm border border-neutral-200 dark:border-white/10 cursor-pointer shrink-0"
+              aria-label="Toggle theme"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={theme}
+                  initial={{ opacity: 0, scale: 0.6, rotate: -45, filter: "blur(4px)" }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, scale: 0.6, rotate: 45, filter: "blur(4px)" }}
+                  transition={{ duration: 0.25, ease: "easeInOut" }}
+                  className="flex items-center justify-center shrink-0"
+                >
+                  {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                </motion.div>
+              </AnimatePresence>
+            </button>
+          </div>
 
           <motion.a
             href="/assets/aistudio/Dhaval_s_ResUME_343b6deb.pdf"
@@ -142,8 +161,14 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
             rel="noopener noreferrer"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            onClick={playResumeChime}
-            className="px-5 py-2 rounded-full bg-emerald-500 text-neutral-950 text-sm font-bold hover:bg-emerald-400 transition-colors cursor-pointer shadow-lg shadow-emerald-500/20"
+            onClick={(e) => {
+              playResumeChime();
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                onOpenResume();
+              }
+            }}
+            className="px-5 py-2.5 rounded-full bg-emerald-500 text-neutral-950 text-sm font-bold hover:bg-emerald-400 transition-colors cursor-pointer shadow-lg shadow-emerald-500/20 whitespace-nowrap"
           >
             Resume
           </motion.a>
@@ -156,7 +181,7 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
               playNavClickSound();
               toggleTheme(e);
             }}
-            className="relative p-2 w-9 h-9 flex items-center justify-center overflow-hidden rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-white/5 active:scale-95 transition-all border border-neutral-200/40 dark:border-white/5"
+            className="relative min-w-[44px] min-h-[44px] flex items-center justify-center overflow-hidden rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-white/5 active:scale-95 transition-all border border-neutral-200/60 dark:border-white/10"
             aria-label="Toggle theme mobile"
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -174,63 +199,68 @@ const Navbar = ({ theme, toggleTheme }: { theme: string, toggleTheme: (e?: React
           </button>
 
           <button 
-            className="p-2 rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-white/5 active:scale-95 transition-all border border-neutral-200/40 dark:border-white/5"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-white/5 active:scale-95 transition-all border border-neutral-200/60 dark:border-white/10"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle mobile navigation menu"
           >
-            {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            {isMobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown with Full Utility Suit & Backdrop Blur */}
+      {/* Mobile Menu Dropdown with Touch-First Targets */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0, y: -10 }}
             animate={{ opacity: 1, height: 'auto', y: 0 }}
             exit={{ opacity: 0, height: 0, y: -10 }}
-            className="md:hidden absolute top-[calc(100%-8px)] left-4 right-4 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-lg border border-neutral-200/50 dark:border-white/10 rounded-2xl shadow-xl overflow-hidden z-40 mt-2"
+            className="md:hidden absolute top-full left-4 right-4 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-xl border border-neutral-200/60 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden z-40 mt-2"
           >
-            <div className="flex flex-col gap-3 p-5">
+            <div className="flex flex-col gap-2 p-4">
               {navLinks.map((link, idx) => (
                 <motion.a
                   key={link.name}
                   href={link.href}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.05 }}
+                  transition={{ delay: idx * 0.04 }}
                   onClick={() => {
                     playNavClickSound();
                     setIsMobileMenuOpen(false);
                   }}
-                  className="text-base font-bold text-neutral-700 dark:text-neutral-300 hover:text-emerald-500 dark:hover:text-emerald-400 py-1.5 transition-colors border-b border-neutral-100 dark:border-white/5 flex items-center justify-between"
+                  className="text-base font-semibold text-neutral-800 dark:text-neutral-200 hover:text-emerald-500 dark:hover:text-emerald-400 min-h-[46px] px-2 transition-colors border-b border-neutral-100 dark:border-white/5 flex items-center justify-between"
                 >
                   <span>{link.name}</span>
-                  <ChevronRight size={14} className="text-neutral-400" />
+                  <ChevronRight size={15} className="text-neutral-400" />
                 </motion.a>
               ))}
               
               <div className="pt-2 flex flex-col gap-3">
-                {/* Mobile resume quick link */}
                 <a
                   href="/assets/aistudio/Dhaval_s_ResUME_343b6deb.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={playResumeChime}
-                  className="w-full text-center py-3 rounded-xl bg-emerald-500 text-neutral-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-500/10 cursor-pointer active:scale-98 transition-transform"
+                  onClick={(e) => {
+                    playResumeChime();
+                    setIsMobileMenuOpen(false);
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onOpenResume();
+                    }
+                  }}
+                  className="w-full text-center min-h-[48px] rounded-xl bg-emerald-500 text-neutral-950 font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-500/15 cursor-pointer active:scale-98 transition-transform"
                 >
-                  <GraduationCap size={16} />
-                  View Resume
+                  <FileText size={16} />
+                  <span>View Resume</span>
                 </a>
                 
-                {/* Quick Social Contacts in mobile panel */}
-                <div className="flex items-center justify-center gap-5 pt-3 border-t border-neutral-100 dark:border-white/5 text-neutral-500 dark:text-neutral-400 text-xs font-mono font-bold uppercase tracking-wider">
-                  <a href="https://github.com/Wrap15" target="_blank" rel="noreferrer" className="hover:text-emerald-500 transition-colors">GitHub</a>
-                  <span className="text-neutral-300 dark:text-white/10">•</span>
-                  <a href="https://www.linkedin.com/in/dhaval-panchal-726a0625b/" target="_blank" rel="noreferrer" className="hover:text-emerald-500 transition-colors">LinkedIn</a>
-                  <span className="text-neutral-300 dark:text-white/10">•</span>
-                  <a href="https://wa.me/919875161613" target="_blank" rel="noreferrer" className="hover:text-emerald-500 transition-colors">WhatsApp</a>
+                <div className="flex items-center justify-center gap-4 pt-2 border-t border-neutral-100 dark:border-white/5 text-neutral-500 dark:text-neutral-400 text-xs font-mono font-bold uppercase tracking-wider">
+                  <a href="https://github.com/Wrap15" target="_blank" rel="noreferrer" className="min-h-[40px] px-2 flex items-center hover:text-emerald-500 transition-colors">GitHub</a>
+                  <span className="text-neutral-300 dark:text-white/10">·</span>
+                  <a href="https://www.linkedin.com/in/dhaval-panchal-726a0625b/" target="_blank" rel="noreferrer" className="min-h-[40px] px-2 flex items-center hover:text-emerald-500 transition-colors">LinkedIn</a>
+                  <span className="text-neutral-300 dark:text-white/10">·</span>
+                  <a href="https://wa.me/919875161613" target="_blank" rel="noreferrer" className="min-h-[40px] px-2 flex items-center hover:text-emerald-500 transition-colors">WhatsApp</a>
                 </div>
               </div>
             </div>
@@ -321,7 +351,7 @@ const HeroSlab: React.FC<HeroSlabProps> = ({ label, title, icon: Icon, color, ta
       onMouseLeave={handleMouseLeave}
       onClick={handleClick}
       className={cn(
-        "group relative cursor-pointer overflow-hidden rounded-lg sm:rounded-xl p-1.5 min-[375px]:p-2 sm:p-2.5 text-left border bg-white/40 dark:bg-neutral-900/15 backdrop-blur-md transition-all duration-300 shadow-2xs flex items-center gap-1.5 min-[375px]:gap-2 sm:gap-2.5 w-full self-stretch select-none",
+        "group relative cursor-pointer overflow-hidden rounded-xl p-2.5 sm:p-3 min-h-[54px] text-left border bg-white/60 dark:bg-neutral-900/30 backdrop-blur-md transition-all duration-300 shadow-2xs flex items-center gap-2.5 w-full self-stretch select-none",
         colors.border,
         colors.shadow
       )}
@@ -332,37 +362,23 @@ const HeroSlab: React.FC<HeroSlabProps> = ({ label, title, icon: Icon, color, ta
         style={{ background: spotlightBackground }}
       />
 
-      {/* Decorative accent background blob */}
-      <div className={cn(
-        "absolute -right-4 -bottom-4 w-12 h-12 rounded-full blur-xl pointer-events-none opacity-10 dark:opacity-5 transition-opacity duration-300 z-0",
-        color === 'emerald' && 'bg-emerald-500',
-        color === 'sky' && 'bg-sky-500',
-        color === 'purple' && 'bg-purple-500',
-        color === 'pink' && 'bg-pink-500'
-      )} />
-
       {/* Left side: Icon Container */}
       <div className={cn(
-        "w-5 h-5 min-[375px]:w-5.5 min-[375px]:h-5.5 sm:w-7 sm:h-7 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 border transition-all duration-300 group-hover:scale-105 relative z-10",
+        "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-300 group-hover:scale-105 relative z-10",
         colors.iconBg
       )}>
-        <Icon className={cn(
-          "size-2.5 min-[375px]:size-3 sm:size-4 transition-transform duration-300",
-          color === 'sky' && 'animate-[spin_8s_linear_infinite]',
-          color === 'purple' && 'animate-pulse',
-          color === 'pink' && 'group-hover:animate-[bounce_1s_infinite]'
-        )} />
+        <Icon className="size-4 transition-transform duration-300" />
       </div>
 
       {/* Right side: Inner content */}
       <div className="flex-1 min-w-0 relative z-10 flex flex-col justify-center">
         <p className={cn(
-          "text-[5.5px] min-[375px]:text-[6px] sm:text-[7.5px] font-bold font-mono uppercase tracking-[0.14em] leading-none mb-0.5 sm:mb-1 transition-all select-none opacity-80 dark:opacity-85",
+          "text-[9px] sm:text-[9.5px] font-bold font-mono uppercase tracking-wider leading-none mb-1 transition-all select-none",
           colors.text
         )}>
           {label}
         </p>
-        <p className="text-[9.5px] min-[375px]:text-[10px] sm:text-[11.5px] md:text-[12px] font-display font-semibold text-neutral-800 dark:text-neutral-100 tracking-tight leading-none min-[375px]:leading-snug truncate group-hover:text-neutral-950 dark:group-hover:text-white transition-colors">
+        <p className="text-xs sm:text-[12.5px] font-display font-semibold text-neutral-800 dark:text-neutral-100 tracking-tight leading-tight truncate group-hover:text-neutral-950 dark:group-hover:text-white transition-colors">
           {title}
         </p>
       </div>
@@ -401,15 +417,35 @@ const AnimatedCounter = ({ value, duration = 1000 }: { value: number; duration?:
   return <>{count}%</>;
 };
 
-const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
+const Hero = ({
+  onSlabClick,
+  onOpenResume,
+  onNotify,
+}: {
+  onSlabClick: (tag: string) => void;
+  onOpenResume: () => void;
+  onNotify?: (message: string) => void;
+}) => {
   const [coords, setCoords] = useState({ x: 0, y: 0 });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dashboardTab, setDashboardTab] = useState<'profile' | 'terminal' | 'metrics'>('profile');
   const [tabDirection, setTabDirection] = useState<-1 | 1>(1);
   const [activeCmd, setActiveCmd] = useState<'cat bio.md' | 'npm test' | 'coffee --status'>('cat bio.md');
   const [indianTime, setIndianTime] = useState("");
-  const [consoleState, setConsoleState] = useState<'normal' | 'minimized' | 'fullwidth' | 'closed'>('closed');
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [consoleState, setConsoleState] = useState<'normal' | 'minimized' | 'fullwidth' | 'closed'>('normal');
   const profileCardRef = useRef<HTMLDivElement>(null);
+
+  const handleCopyProfileEmail = async () => {
+    try {
+      await navigator.clipboard.writeText('dhavalpanchal1775@gmail.com');
+      setCopiedEmail(true);
+      onNotify?.('Email copied to clipboard');
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      onNotify?.('dhavalpanchal1775@gmail.com');
+    }
+  };
   
   // Rotating headline index
   const highlights = [
@@ -575,18 +611,20 @@ const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
     }
   };
 
+  const waveformHeights = [14, 24, 18, 28, 12, 26, 20, 30, 15, 25, 19, 27, 13, 22, 16];
+
   return (
-    <section id="about" className="relative lg:min-h-screen flex items-center pt-32 xs:pt-[130px] sm:pt-32 pb-8 sm:pb-20 overflow-hidden scroll-mt-20 sm:scroll-mt-24">
+    <section id="about" className="relative lg:min-h-screen flex items-center pt-20 sm:pt-28 lg:pt-32 pb-12 sm:pb-20 overflow-hidden scroll-mt-16 sm:scroll-mt-24">
       {/* Background Decorative Grid and Glow Elements */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_30%_50%,#000_75%,transparent_100%)] pointer-events-none" />
-      <div className="absolute top-1/4 left-10 w-[500px] h-[500px] bg-emerald-500/[0.08] dark:bg-emerald-500/[0.05] rounded-full blur-[130px] pointer-events-none animate-pulse" />
+      <div className="absolute top-1/4 left-10 w-[500px] h-[500px] bg-emerald-500/[0.08] dark:bg-emerald-500/[0.05] rounded-full blur-[130px] pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-blue-500/[0.06] dark:bg-blue-500/[0.04] rounded-full blur-[120px] pointer-events-none" />
       
       {/* 3D Parallax Particle Field Overlay */}
       <Particle3DField />
       
-      <div className="max-w-6xl mx-auto px-6 md:px-12 w-full relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-10 w-full relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
           {/* Left: Text & Info Column */}
           <motion.div
@@ -594,41 +632,34 @@ const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
             animate="visible"
             variants={containerVariants}
             className={cn(
-               "flex flex-col items-start text-left max-w-3xl transition-all duration-350",
-              consoleState === 'fullwidth' ? "lg:col-span-12 xl:col-span-12 max-w-full" : "lg:col-span-7 xl:col-span-8",
-              consoleState === 'closed' ? "lg:col-span-12 xl:col-span-12 max-w-full" : ""
+               "flex flex-col items-start text-left transition-all duration-350",
+              consoleState === 'fullwidth' || consoleState === 'closed'
+                ? "lg:col-span-12 max-w-full"
+                : "lg:col-span-7"
             )}
           >
-            {/* Status Badge */}
-            <motion.div 
+            {/* Clean Editorial Availability Line */}
+            <motion.p
               variants={itemVariants}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-emerald-400/10 dark:bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[6.5px] min-[360px]:text-[7.5px] sm:text-[9px] font-bold font-mono uppercase tracking-wider min-[360px]:tracking-widest select-none cursor-default mt-4 xs:mt-5 sm:mt-0 mb-5 sm:mb-8 shrink-0 shadow-sm"
+              className="text-xs sm:text-[13px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 tracking-wide mb-3 sm:mb-4"
             >
-              <span className="relative flex h-1 w-1 sm:h-1.5 sm:w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1 w-1 sm:h-1.5 sm:w-1.5 bg-emerald-500"></span>
-              </span>
-              Available for Full-Time Roles &amp; Freelance Core Projects
-            </motion.div>
+              Available for Full-Time Roles · Freelance Engineering
+            </motion.p>
             
             <motion.h1 
               variants={itemVariants}
-              className="text-3xl min-[360px]:text-4xl sm:text-7xl md:text-[5.5rem] font-serif font-bold leading-[0.95] mb-3 sm:mb-5 text-neutral-950 dark:text-white tracking-tight relative"
+              className="text-[2.75rem] min-[400px]:text-5xl sm:text-7xl md:text-[5.25rem] font-serif font-bold leading-[0.96] mb-4 sm:mb-5 text-neutral-950 dark:text-white tracking-tight text-balance"
             >
               Dhaval 
-              <span className="block text-gradient italic mt-1 pb-1 pr-4">Panchal</span>
-              {/* Technical aesthetic coordinates overlay */}
-              <span className="absolute -top-3.5 right-6 text-[8px] font-mono text-neutral-400/50 dark:text-neutral-500/30 tracking-[0.25em] select-none hidden sm:inline-block">
-                SYS_LOC [23° N, 72° E]
-              </span>
+              <span className="block text-gradient italic mt-1 pb-1 pr-2">Panchal</span>
             </motion.h1>
 
-            {/* Premium Interactive Bento-Style Slabs */}
+            {/* Interactive Specialization Grid */}
             <motion.div
               variants={itemVariants}
-              className="mb-3 sm:mb-5 w-full"
+              className="mb-4 sm:mb-5 w-full"
             >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-1 min-[340px]:gap-1.5 min-[360px]:gap-2 sm:gap-2.5 w-full">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-2.5 w-full">
                 <HeroSlab 
                   label="Architecting" 
                   title="FullStack Developer" 
@@ -654,8 +685,8 @@ const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
                   onSlabClick={onSlabClick}
                 />
                 <HeroSlab 
-                  label="Vibing" 
-                  title="Vibe Coder" 
+                  label="Shipping" 
+                  title="UI Performance" 
                   icon={Rocket} 
                   color="pink" 
                   targetTag="Framer Motion"
@@ -667,21 +698,22 @@ const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
             <AnimatePresence>
               {consoleState === 'closed' && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                  initial={{ opacity: 0, scale: 0.95, y: 8 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                  className="mb-4 sm:mb-6"
+                  exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                  transition={{ duration: 0.25, ease: "easeOut" }}
+                  className="mb-4"
                 >
                   <button
+                    type="button"
                     onClick={() => {
                       setConsoleState('normal');
                       playResumeChime();
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold tracking-tight shadow-xs cursor-pointer transition-all"
+                    className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold tracking-tight cursor-pointer transition-all"
                   >
-                    <Sparkles size={11} className="animate-pulse" />
-                    Restore Interactive Workspace Console
+                    <User size={13} />
+                    <span>Show Interactive Profile Card</span>
                   </button>
                 </motion.div>
               )}
@@ -689,469 +721,458 @@ const Hero = ({ onSlabClick }: { onSlabClick: (tag: string) => void }) => {
             
             <motion.div 
               variants={itemVariants}
-              className="text-xs sm:text-base md:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mb-5 sm:mb-7 leading-relaxed text-left font-sans"
+              className="text-sm sm:text-base md:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mb-5 sm:mb-7 leading-relaxed text-left font-sans"
             >
               {/* Interactive Smooth Tagline Rotator */}
-              <div className="h-5 sm:h-7 mb-1 overflow-hidden flex items-center">
-                <span className="text-neutral-950 dark:text-white font-serif italic mr-1.5 shrink-0 text-xs sm:text-lg">I craft</span>
+              <div className="min-h-[26px] sm:min-h-[30px] mb-1.5 overflow-hidden flex items-center flex-wrap">
+                <span className="text-neutral-950 dark:text-white font-serif italic mr-1.5 shrink-0 text-sm sm:text-lg">I craft</span>
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={currentIndex}
-                    initial={{ y: 12, opacity: 0 }}
+                    initial={{ y: 10, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: -12, opacity: 0 }}
-                    transition={{ duration: 0.35, ease: "easeOut" }}
-                    className="text-emerald-500 dark:text-emerald-400 font-extrabold tracking-tight text-xs sm:text-lg"
+                    exit={{ y: -10, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className="text-emerald-600 dark:text-emerald-400 font-bold tracking-tight text-sm sm:text-lg"
                   >
                     {highlights[currentIndex]}.
                   </motion.span>
                 </AnimatePresence>
               </div>
-              <p className="text-neutral-600 dark:text-neutral-400 text-[10.5px] min-[360px]:text-xs sm:text-sm md:text-base mt-1.5 sm:mt-2">
-                Frontend-focused Full Stack Developer specializing in MERN, client rendering engine design, intelligent GenAI interfaces, and sub-100ms Core Web Vitals optimization.
+              <p className="text-neutral-600 dark:text-neutral-400 text-sm sm:text-[15px] leading-relaxed">
+                Frontend-focused Full Stack Developer specializing in MERN, client rendering architecture, intelligent GenAI interfaces, and sub-100ms Core Web Vitals.
               </p>
             </motion.div>
             
+            {/* Ergonomic Thumb-Zone Primary Actions */}
             <motion.div 
               variants={itemVariants}
-              className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-start gap-2.5 sm:gap-3.5 w-full"
+              className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-start gap-3 w-full"
             >
-              {/* Primary View Projects */}
-              <motion.a 
-                animate={{ x: coords.x, y: coords.y }}
-                transition={{ type: "spring", stiffness: 120, damping: 10, mass: 0.8 }}
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
-                whileTap={{ scale: 0.98 }}
-                href="#projects" 
-                onClick={(e) => {
-                  e.preventDefault();
-                  playNavClickSound();
-                  document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="w-full sm:w-auto px-5 py-2.5 sm:px-6.5 sm:py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold dark:bg-white dark:hover:bg-neutral-200 transition-colors flex items-center justify-center gap-1.5 group shadow-md shadow-emerald-500/10 dark:shadow-white/5 text-xs sm:text-sm cursor-pointer whitespace-nowrap"
-              >
-                <span>View Projects</span>
-                <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </motion.a>
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3">
+                <motion.a 
+                  animate={{ x: coords.x, y: coords.y }}
+                  transition={{ type: "spring", stiffness: 120, damping: 10, mass: 0.8 }}
+                  onMouseMove={handleMouseMove}
+                  onMouseLeave={handleMouseLeave}
+                  whileTap={{ scale: 0.98 }}
+                  href="#projects" 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    playNavClickSound();
+                    document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="min-h-[48px] px-4 sm:px-6 rounded-full bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold dark:bg-white dark:hover:bg-neutral-200 transition-colors flex items-center justify-center gap-1.5 group shadow-md shadow-emerald-500/10 dark:shadow-white/5 text-xs sm:text-sm cursor-pointer whitespace-nowrap"
+                >
+                  <span>View Projects</span>
+                  <ArrowUpRight size={15} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </motion.a>
 
-              {/* Quick Resume Link */}
-              <a 
-                href="/assets/aistudio/Dhaval_s_ResUME_343b6deb.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={playResumeChime}
-                className="w-full sm:w-auto px-4.5 py-2.5 sm:px-5.5 sm:py-3 rounded-full bg-neutral-100/80 hover:bg-neutral-200/90 dark:bg-neutral-900/50 dark:hover:bg-white/10 text-neutral-800 dark:text-neutral-200 border border-neutral-200/50 dark:border-white/10 font-bold transition-all flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer whitespace-nowrap shadow-xs"
-              >
-                <FileText size={15} className="text-emerald-500" />
-                <span>Resume</span>
-              </a>
+                <a 
+                  href="/assets/aistudio/Dhaval_s_ResUME_343b6deb.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    playResumeChime();
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onOpenResume();
+                    }
+                  }}
+                  className="min-h-[48px] px-4 sm:px-5.5 rounded-full bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-900/70 dark:hover:bg-white/10 text-neutral-900 dark:text-neutral-100 border border-neutral-200/80 dark:border-white/10 font-bold transition-all flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer whitespace-nowrap shadow-xs"
+                >
+                  <FileText size={15} className="text-emerald-500" />
+                  <span>Resume</span>
+                </a>
+              </div>
 
-              <div className="w-full sm:w-auto flex items-center justify-center gap-4 bg-neutral-100/50 dark:bg-neutral-900/25 px-4.5 py-2.5 sm:px-5 sm:py-3 rounded-full border border-neutral-200/40 dark:border-white/5 backdrop-blur-sm shadow-2xs md:ml-2">
-                <a href="https://github.com/Wrap15" target="_blank" rel="noreferrer" className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-all duration-200" title="GitHub"><Github size={16} /></a>
-                <div className="w-px h-3 bg-neutral-300 dark:bg-white/10" />
-                <a href="https://www.linkedin.com/in/dhaval-panchal-726a0625b/" target="_blank" rel="noreferrer" className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-all duration-200" title="LinkedIn"><Linkedin size={16} /></a>
-                <div className="w-px h-3 bg-neutral-300 dark:bg-white/10" />
-                <a href="https://wa.me/919875161613" target="_blank" rel="noreferrer" className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-all duration-200" title="WhatsApp"><MessageCircle size={16} /></a>
-                <div className="w-px h-3 bg-neutral-300 dark:bg-white/10" />
-                <a href="mailto:dhavalpanchal1775@gmail.com" className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white transition-all duration-200" title="Email"><Mail size={16} /></a>
+              <div className="flex items-center justify-around sm:justify-center gap-1 sm:gap-2 bg-neutral-100/70 dark:bg-neutral-900/40 px-2 py-1 rounded-full border border-neutral-200/60 dark:border-white/[0.07] backdrop-blur-sm shadow-2xs">
+                <a href="https://github.com/Wrap15" target="_blank" rel="noreferrer" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/5 transition-all" aria-label="GitHub" title="GitHub"><Github size={17} /></a>
+                <a href="https://www.linkedin.com/in/dhaval-panchal-726a0625b/" target="_blank" rel="noreferrer" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/5 transition-all" aria-label="LinkedIn" title="LinkedIn"><Linkedin size={17} /></a>
+                <a href="https://wa.me/919875161613" target="_blank" rel="noreferrer" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/5 transition-all" aria-label="WhatsApp" title="WhatsApp"><MessageCircle size={17} /></a>
+                <a href="mailto:dhavalpanchal1775@gmail.com" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/5 transition-all" aria-label="Email" title="Email"><Mail size={17} /></a>
               </div>
             </motion.div>
           </motion.div>
 
-          {/* Right: Premium Interactive Developer Console Board (3D Rotation) */}
+          {/* Right: World-Class Interactive Profile Console & Segmented Toggle */}
           <AnimatePresence>
             {consoleState !== 'closed' && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 30 }}
+                initial={{ opacity: 0, scale: 0.96, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
+                exit={{ opacity: 0, scale: 0.96, y: 16 }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
-                  "block relative mt-6 lg:mt-0 transition-all duration-350",
+                  "block relative transition-all duration-350 w-full",
                   consoleState === 'fullwidth' 
-                    ? "col-span-1 lg:col-span-12 xl:col-span-12 w-full flex justify-center" 
-                    : "col-span-1 lg:col-span-15 xl:col-span-4 lg:col-span-5"
+                    ? "col-span-1 lg:col-span-12 flex justify-center" 
+                    : "col-span-1 lg:col-span-5"
                 )}
               >
                 <motion.div
                   ref={profileCardRef}
                   style={{
+                    transformPerspective: 1000,
                     rotateX: consoleState === 'fullwidth' ? 0 : smoothProfRotateX,
                     rotateY: consoleState === 'fullwidth' ? 0 : smoothProfRotateY,
                     scale: smoothProfScale,
-                    transformStyle: 'preserve-3d',
-                    perspective: '1000px',
                   }}
                   onMouseMove={handleProfMouseMove}
                   onMouseEnter={handleProfMouseEnter}
                   onMouseLeave={handleProfMouseLeave}
                   className={cn(
-                    "relative w-full rounded-3xl bg-neutral-55 sm:bg-neutral-50 dark:bg-neutral-900/35 border border-neutral-200/60 dark:border-white/10 shadow-xl shadow-neutral-200/50 dark:shadow-neutral-900/30 backdrop-blur-md flex flex-col overflow-hidden group select-none cursor-default will-change-transform transition-all duration-350",
+                    "relative w-full mx-auto rounded-3xl bg-white/90 dark:bg-neutral-900/55 border border-neutral-200/80 dark:border-white/10 shadow-xl shadow-neutral-200/50 dark:shadow-black/40 backdrop-blur-md flex flex-col overflow-hidden group select-none cursor-default transition-all duration-350",
                     consoleState === 'fullwidth' 
-                      ? "max-w-full md:h-[360px]" 
-                      : consoleState === 'minimized'
-                        ? "max-w-[420px] lg:max-w-[370px] h-[46px]"
-                        : "max-w-[420px] lg:max-w-[370px] aspect-[4/3] min-[450px]:aspect-square"
+                      ? "max-w-full" 
+                      : "max-w-md lg:max-w-full"
                   )}
                 >
-                  {/* Option B Spotlight glow reflection layer */}
+                  {/* Spotlight glow reflection layer */}
                   <motion.div
                     className="pointer-events-none absolute -inset-px rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"
-                    style={{
-                      background: spotlightBg,
-                    }}
+                    style={{ background: spotlightBg }}
                   />
 
-                  {/* Console Dashboard Header Command Bar */}
-                  <div className="flex items-center justify-between px-4 py-3 bg-neutral-100/80 dark:bg-neutral-950/40 border-b border-neutral-200/50 dark:border-white/5 shrink-0 z-10">
-                    {/* Traffic System dots */}
-                    <div className="flex gap-1.5 group/dots items-center">
+                  {/* Profile Console Header + Segmented Mode Toggle */}
+                  <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-neutral-100/90 dark:bg-neutral-950/60 border-b border-neutral-200/70 dark:border-white/[0.07] shrink-0 z-10">
+                    {/* Desktop Window Dots */}
+                    <div className="hidden sm:flex gap-1.5 group/dots items-center shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleConsoleAction('close')}
-                        className="w-2.5 h-2.5 rounded-full bg-red-400 dark:bg-red-500/80 hover:bg-red-500 flex items-center justify-center text-[7px] font-extrabold text-red-950/10 hover:text-red-900 dark:text-red-950/10 dark:hover:text-red-950 transition-all select-none cursor-pointer h-2.5 border-0 p-0 relative"
-                        title="Close"
-                        style={{ outline: 'none' }}
+                        className="w-2.5 h-2.5 rounded-full bg-red-400 dark:bg-red-500/80 hover:bg-red-500 flex items-center justify-center text-[7px] font-extrabold text-red-950/0 hover:text-red-950 transition-all cursor-pointer border-0 p-0"
+                        title="Close Console"
+                        aria-label="Close profile console"
                       >
-                        <span className="opacity-0 group-hover/dots:opacity-100 transition-opacity mb-[0.2px] pointer-events-none">×</span>
+                        ×
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleConsoleAction('minimize')}
-                        className="w-2.5 h-2.5 rounded-full bg-yellow-405 dark:bg-yellow-500/80 hover:bg-yellow-500 flex items-center justify-center text-[7px] font-extrabold text-yellow-955/10 hover:text-yellow-900 dark:text-yellow-955/10 dark:hover:text-yellow-950 transition-all select-none cursor-pointer h-2.5 border-0 p-0 relative"
-                        title="Minimize"
-                        style={{ outline: 'none' }}
+                        className="w-2.5 h-2.5 rounded-full bg-amber-400 dark:bg-amber-500/80 hover:bg-amber-500 flex items-center justify-center text-[7px] font-extrabold text-amber-950/0 hover:text-amber-950 transition-all cursor-pointer border-0 p-0"
+                        title="Minimize Console"
+                        aria-label="Minimize profile console"
                       >
-                        <span className="opacity-0 group-hover/dots:opacity-100 transition-opacity mb-[1.2px] leading-none pointer-events-none">-</span>
+                        -
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleConsoleAction('fullwidth')}
-                        className="w-2.5 h-2.5 rounded-full bg-emerald-405 dark:bg-emerald-500/80 hover:bg-emerald-500 flex items-center justify-center text-[5px] font-extrabold text-emerald-955/10 hover:text-emerald-900 dark:text-emerald-955/10 dark:hover:text-emerald-950 transition-all select-none cursor-pointer h-2.5 border-0 p-0 relative"
+                        className="w-2.5 h-2.5 rounded-full bg-emerald-400 dark:bg-emerald-500/80 hover:bg-emerald-500 flex items-center justify-center text-[6px] font-extrabold text-emerald-950/0 hover:text-emerald-950 transition-all cursor-pointer border-0 p-0"
                         title="Toggle Full Width"
-                        style={{ outline: 'none' }}
+                        aria-label="Toggle console full width"
                       >
-                        <span className="opacity-0 group-hover/dots:opacity-100 transition-opacity mb-[0.2px] pointer-events-none">↕</span>
+                        ↕
                       </button>
                     </div>
-                
-                {/* Micro Tabs Interface */}
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleTabChange('profile')}
-                    className={cn(
-                      "px-2.5 py-1 rounded-md text-[10px] font-mono transition-all font-semibold cursor-pointer",
-                      dashboardTab === 'profile' 
-                        ? "bg-white dark:bg-neutral-800 text-emerald-500 dark:text-emerald-400 shadow-xs border border-neutral-200 dark:border-white/5" 
-                        : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
-                    )}
-                  >
-                    profile.json
-                  </button>
-                  <button
-                    onClick={() => handleTabChange('terminal')}
-                    className={cn(
-                      "px-2.5 py-1 rounded-md text-[10px] font-mono transition-all font-semibold cursor-pointer",
-                      dashboardTab === 'terminal' 
-                        ? "bg-white dark:bg-neutral-800 text-emerald-500 dark:text-emerald-400 shadow-xs border border-neutral-200 dark:border-white/5" 
-                        : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
-                    )}
-                  >
-                    terminal.sh
-                  </button>
-                  <button
-                    onClick={() => handleTabChange('metrics')}
-                    className={cn(
-                      "px-2.5 py-1 rounded-md text-[10px] font-mono transition-all font-semibold cursor-pointer",
-                      dashboardTab === 'metrics' 
-                        ? "bg-white dark:bg-neutral-800 text-emerald-500 dark:text-emerald-400 shadow-xs border border-neutral-200 dark:border-white/5" 
-                        : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
-                    )}
-                  >
-                    metrics.live
-                  </button>
-                </div>
-              </div>
 
-              {consoleState !== 'minimized' && (
-                <>
-                  {/* Grid abstract background panel */}
-                  <div className="absolute inset-x-0 top-12 bottom-0 bg-[radial-gradient(#10b981_0.75px,transparent_0.75px)] [background-size:16px_16px] opacity-[0.05] pointer-events-none" />
-
-                  {/* 3D Translation of elements for real structural depth feel */}
-                  <div style={{ transform: 'translateZ(15px)', transformStyle: 'preserve-3d' }} className="flex-1 p-5 relative z-10 flex flex-col justify-between overflow-y-auto">
-                
-                <AnimatePresence mode="wait" custom={tabDirection}>
-                  {dashboardTab === 'profile' && (
-                    <motion.div
-                      key="tab-profile"
-                      custom={tabDirection}
-                      variants={tabVariants}
-                      initial="initial"
-                      animate="animate"
-                      exit="exit"
-                      className="flex flex-col h-full justify-between"
+                    {/* Segmented Interactive Profile Toggle with Animated Indicator */}
+                    <div
+                      role="tablist"
+                      aria-label="Developer profile console mode"
+                      className="flex-1 sm:flex-initial grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-neutral-200/75 dark:bg-neutral-900/90 border border-neutral-200/60 dark:border-white/[0.06]"
                     >
-                      {/* Avatar Identity Info */}
-                      <div className="flex items-center gap-3.5 mb-3.5">
-                        <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/5 border border-emerald-500/25 flex items-center justify-center font-serif text-emerald-500 font-bold text-xl shadow-xs shrink-0 select-none">
-                          D
-                        </div>
-                        <div>
-                          <h3 className="font-extrabold text-neutral-800 dark:text-white text-base tracking-tight leading-none mb-1">Dhaval Panchal</h3>
-                          <div className="flex items-center gap-1.5 font-mono text-[9px] text-neutral-500 dark:text-neutral-400">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block" />
-                            <span>GUJARAT, INDIA</span>
-                          </div>
-                        </div>
-                      </div>
+                      {(
+                        [
+                          { id: 'profile', short: 'Profile', full: 'profile.json', icon: User },
+                          { id: 'terminal', short: 'Shell', full: 'terminal.sh', icon: Terminal },
+                          { id: 'metrics', short: 'Metrics', full: 'metrics.live', icon: Activity },
+                        ] as const
+                      ).map((tab) => {
+                        const isActive = dashboardTab === tab.id;
+                        const TabIcon = tab.icon;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            onClick={() => handleTabChange(tab.id)}
+                            className={cn(
+                              "relative inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-mono font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                              isActive
+                                ? "text-neutral-950 dark:text-white"
+                                : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200"
+                            )}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="heroConsoleActiveTab"
+                                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                                className="absolute inset-0 rounded-lg bg-white dark:bg-neutral-800 shadow-xs border border-neutral-200/70 dark:border-white/10"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <TabIcon size={12} className={cn("relative z-10 shrink-0", isActive && "text-emerald-500")} />
+                            <span className="relative z-10 sm:hidden">{tab.short}</span>
+                            <span className="relative z-10 hidden sm:inline">{tab.full}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                      {/* Line decorative divider */}
-                      <div className="w-full h-px bg-neutral-200/50 dark:bg-white/5 mb-3" />
-
-                      {/* Styled JSON Viewer with syntax highlights */}
-                      <div className="bg-neutral-900/5 dark:bg-neutral-950/50 border border-neutral-200/30 dark:border-white/5 rounded-xl p-3.5 font-mono text-[10.5px] leading-relaxed text-left shrink-0 max-w-full">
-                        <div className="text-zinc-600 dark:text-neutral-500">{"{"}</div>
-                        
-                        <div className="pl-4">
-                          <span className="text-indigo-500 dark:text-sky-400">"role"</span>: <span className="text-amber-600 dark:text-amber-300">"FullStack & React Expert"</span>,
-                        </div>
-                        
-                        <div className="pl-4">
-                          <span className="text-indigo-500 dark:text-sky-400">"available"</span>: <span className="text-emerald-500 dark:text-emerald-400 font-bold">true</span>,
-                        </div>
-                        
-                        <div className="pl-4">
-                          <span className="text-indigo-500 dark:text-sky-400">"location"</span>: <span className="text-amber-600 dark:text-amber-300">"Gujarat, India"</span>,
-                        </div>
-                        
-                        <div className="pl-4 flex items-center gap-1.5 flex-wrap">
-                          <span className="text-indigo-500 dark:text-sky-400">"local_time"</span>:{" "}
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-900 border border-emerald-500/25 text-emerald-400 text-[10px] font-bold shadow-inner">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            {indianTime || "12:00:00 PM"}
-                          </span>
-                        </div>
-                        
-                        <div className="text-zinc-600 dark:text-neutral-500">{"}"}</div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {dashboardTab === 'terminal' && (
-                    <motion.div
-                      key="tab-terminal"
-                      custom={tabDirection}
-                      variants={tabVariants}
-                      initial="initial"
-                      animate="animate"
-                      exit="exit"
-                      className="flex flex-col h-full justify-between gap-3 text-left"
+                    {/* Mobile Collapse / Expand Button */}
+                    <button
+                      type="button"
+                      onClick={() => handleConsoleAction('minimize')}
+                      className="sm:hidden min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-neutral-500 dark:text-neutral-400 hover:bg-neutral-200/70 dark:hover:bg-white/5 transition-colors"
+                      aria-label={consoleState === 'minimized' ? 'Expand profile card' : 'Collapse profile card'}
                     >
-                      {/* Action command selectors */}
-                      <div className="flex flex-wrap gap-1.5 shrink-0 z-10">
-                        <button
-                          onClick={() => handleCmdClick('cat bio.md')}
-                          className={cn(
-                            "px-2 py-1 rounded-md text-[9px] font-mono transition-all border font-semibold cursor-pointer",
-                            activeCmd === 'cat bio.md'
-                              ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                              : "bg-neutral-100 dark:bg-neutral-900 border-neutral-200/40 dark:border-white/5 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
-                          )}
-                        >
-                          cat bio.md
-                        </button>
-                        <button
-                          onClick={() => handleCmdClick('npm test')}
-                          className={cn(
-                            "px-2 py-1 rounded-md text-[9px] font-mono transition-all border font-semibold cursor-pointer",
-                            activeCmd === 'npm test'
-                              ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                              : "bg-neutral-100 dark:bg-neutral-900 border-neutral-200/40 dark:border-white/5 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
-                          )}
-                        >
-                          npm test
-                        </button>
-                        <button
-                          onClick={() => handleCmdClick('coffee --status')}
-                          className={cn(
-                            "px-2 py-1 rounded-md text-[9px] font-mono transition-all border font-semibold cursor-pointer",
-                            activeCmd === 'coffee --status'
-                              ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                              : "bg-neutral-100 dark:bg-neutral-900 border-neutral-200/40 dark:border-white/5 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
-                          )}
-                        >
-                          coffee.sh
-                        </button>
-                      </div>
+                      {consoleState === 'minimized' ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                    </button>
+                  </div>
 
-                      {/* Display shell execution area */}
-                      <div className="flex-1 flex flex-col justify-center bg-neutral-950 border border-neutral-800/80 rounded-xl p-3.5 font-mono text-[10px] leading-normal text-neutral-300 min-h-[140px] overflow-y-auto">
-                        <div className="flex items-center gap-1.5 mb-1.5 text-zinc-500 select-none text-[9px]">
-                          <span>dhaval@portfolio:~$</span>
-                          <span className="text-amber-400">{activeCmd}</span>
-                        </div>
+                  {consoleState !== 'minimized' && (
+                    <>
+                      {/* Subtle grid texture */}
+                      <div className="absolute inset-x-0 top-12 bottom-0 bg-[radial-gradient(#10b981_0.75px,transparent_0.75px)] [background-size:16px_16px] opacity-[0.05] pointer-events-none" />
 
-                        <div className="animate-fade-in flex-1">
-                          {activeCmd === 'cat bio.md' && (
-                            <div className="text-zinc-300">
-                              <span className="text-emerald-400 font-bold block mb-1">=== DEVSPEC ===</span>
-                              <p className="leading-relaxed text-zinc-400">
-                                Driven to architect bulletproof full-stack engines, optimize client bundles to absolute limits, and design memorable interactive journeys.
-                              </p>
-                            </div>
-                          )}
-
-                          {activeCmd === 'npm test' && (
-                            <div className="space-y-1 text-zinc-400">
-                              <div className="flex items-center gap-1.5 text-emerald-400 font-semibold mb-1">
-                                <CheckCircle2 size={11} className="shrink-0" />
-                                <span>ALL SUITES GREEN [3/3]</span>
-                              </div>
-                              <div className="space-y-0.5 text-zinc-500 pl-1">
-                                <p>✓ type checking: strict checks passed</p>
-                                <p>✓ page speed: lighthouse index 100/100</p>
-                                <p>✓ bundles: treeshaking optimized to 1.8MB</p>
-                              </div>
-                            </div>
-                          )}
-
-                          {activeCmd === 'coffee --status' && (
-                            <div className="text-[10px] text-zinc-400 leading-normal">
-                              <span className="text-purple-400 font-bold block mb-1">=== TELEMETRY ===</span>
-                              <p>Brain Status: <span className="text-emerald-400 font-semibold animate-pulse">Compiling Next Idea</span></p>
-                              <p>MERN State: <span className="text-sky-400 font-semibold">Fully Syncing</span></p>
-                              <p>Coffee Cup: <span className="text-amber-500">100% Full (Inexhaustible)</span></p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {dashboardTab === 'metrics' && (
-                    <motion.div
-                      key="tab-metrics"
-                      custom={tabDirection}
-                      variants={tabVariants}
-                      initial="initial"
-                      animate="animate"
-                      exit="exit"
-                      className="flex flex-col h-full justify-between gap-4 text-left"
-                    >
-                      {/* Competency metric visual bars */}
-                      <div className="space-y-3 flex-1 justify-center flex flex-col">
-                        <div>
-                          <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-500 dark:text-neutral-400 mb-1">
-                            <span>MERN / REACT STACK</span>
-                            <span className="text-emerald-500">
-                              <AnimatedCounter value={98} duration={800} />
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full bg-neutral-100 dark:bg-neutral-950 rounded-full overflow-hidden border border-neutral-200/30 dark:border-white/5">
-                            <motion.div 
-                              initial={{ width: 0 }}
-                              animate={{ width: "98%" }}
-                              transition={{ duration: 0.8, ease: "easeOut" }}
-                              className="h-full bg-gradient-to-r from-emerald-500 to-sky-400 rounded-full"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-500 dark:text-neutral-400 mb-1">
-                            <span>FINTECH ARCHITECTURE</span>
-                            <span className="text-indigo-400">
-                              <AnimatedCounter value={94} duration={800} />
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full bg-neutral-100 dark:bg-neutral-950 rounded-full overflow-hidden border border-neutral-200/30 dark:border-white/5">
-                            <motion.div 
-                              initial={{ width: 0 }}
-                              animate={{ width: "94%" }}
-                              transition={{ duration: 0.8, ease: "easeOut", delay: 0.1 }}
-                              className="h-full bg-gradient-to-r from-indigo-500 to-purple-400 rounded-full"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-500 dark:text-neutral-400 mb-1">
-                            <span>PERFORMANCE &amp; CORE WEB VITALS</span>
-                            <span className="text-amber-500">
-                              <AnimatedCounter value={99} duration={800} />
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full bg-neutral-100 dark:bg-neutral-950 rounded-full overflow-hidden border border-neutral-200/30 dark:border-white/5">
-                            <motion.div 
-                              initial={{ width: 0 }}
-                              animate={{ width: "99%" }}
-                              transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-                              className="h-full bg-gradient-to-r from-amber-500 to-rose-400 rounded-full"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Smooth CPU compiling frequency wave animations */}
-                      <div className="w-full shrink-0">
-                        <div className="text-[8px] font-mono text-neutral-400 dark:text-neutral-500 tracking-wider mb-1.5 uppercase select-none font-bold">
-                          Live Active CPU Compilation Waveform:
-                        </div>
-                        <div className="flex items-end justify-center gap-1.5 h-11 w-full bg-neutral-100/50 dark:bg-neutral-950/40 rounded-xl p-2 border border-neutral-200/40 dark:border-white/5 overflow-hidden">
-                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((k) => (
+                      <div className="p-4 sm:p-5 relative z-10 flex flex-col justify-between min-h-[290px] sm:min-h-[310px]">
+                        <AnimatePresence mode="wait" custom={tabDirection}>
+                          {dashboardTab === 'profile' && (
                             <motion.div
-                              key={k}
-                              className="w-[3px] rounded-full bg-emerald-500/75 dark:bg-emerald-400/70"
-                              animate={{
-                                height: [12, Math.random() * 26 + 4, 12]
-                              }}
-                              transition={{
-                                duration: 0.7 + (k * 0.04) % 0.6,
-                                repeat: Infinity,
-                                ease: "easeInOut"
-                              }}
-                            />
-                          ))}
-                        </div>
+                              key="tab-profile"
+                              custom={tabDirection}
+                              variants={tabVariants}
+                              initial="initial"
+                              animate="animate"
+                              exit="exit"
+                              className="flex flex-col flex-1 justify-between gap-3.5"
+                            >
+                              {/* Identity Header */}
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center font-serif italic text-emerald-600 dark:text-emerald-400 font-bold text-lg shadow-xs shrink-0">
+                                    DP
+                                  </div>
+                                  <div className="min-w-0">
+                                    <h3 className="font-bold text-neutral-900 dark:text-white text-sm sm:text-base tracking-tight leading-tight truncate">
+                                      Dhaval Panchal
+                                    </h3>
+                                    <p className="font-mono text-[10.5px] text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                                      Gujarat, India · Full-Stack &amp; React
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900 dark:bg-neutral-950 border border-emerald-500/25 text-emerald-400 font-mono text-[10px] font-bold tabular-nums shrink-0">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                  {indianTime || "12:00 PM"}
+                                </span>
+                              </div>
+
+                              {/* Clean Developer Spec Block */}
+                              <div className="bg-neutral-900/[0.04] dark:bg-neutral-950/60 border border-neutral-200/60 dark:border-white/[0.06] rounded-xl p-3.5 font-mono text-[11px] leading-relaxed text-left space-y-1">
+                                <div className="text-neutral-400 dark:text-neutral-500">{"{"}</div>
+                                <div className="pl-3 truncate">
+                                  <span className="text-indigo-600 dark:text-sky-400">"role"</span>: <span className="text-amber-700 dark:text-amber-300">"Full-Stack &amp; React Specialist"</span>,
+                                </div>
+                                <div className="pl-3 truncate">
+                                  <span className="text-indigo-600 dark:text-sky-400">"stack"</span>: <span className="text-amber-700 dark:text-amber-300">"Next.js · TypeScript · MERN"</span>,
+                                </div>
+                                <div className="pl-3">
+                                  <span className="text-indigo-600 dark:text-sky-400">"available"</span>: <span className="text-emerald-600 dark:text-emerald-400 font-bold">true</span>,
+                                </div>
+                                <div className="pl-3 truncate">
+                                  <span className="text-indigo-600 dark:text-sky-400">"focus"</span>: <span className="text-amber-700 dark:text-amber-300">"Sub-100ms UI &amp; GenAI Apps"</span>
+                                </div>
+                                <div className="text-neutral-400 dark:text-neutral-500">{"}"}</div>
+                              </div>
+
+                              {/* 1-Tap Recruiter Action Strip */}
+                              <div className="grid grid-cols-2 gap-2 pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={handleCopyProfileEmail}
+                                  className="min-h-[40px] px-3 rounded-xl bg-neutral-100 hover:bg-neutral-200/80 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-neutral-200/70 dark:border-white/[0.08] text-neutral-800 dark:text-neutral-200 text-xs font-mono font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  {copiedEmail ? (
+                                    <>
+                                      <Check size={13} className="text-emerald-500 shrink-0" />
+                                      <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy size={13} className="text-emerald-500 shrink-0" />
+                                      <span>Copy Email</span>
+                                    </>
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    playResumeChime();
+                                    onOpenResume();
+                                  }}
+                                  className="min-h-[40px] px-3 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <FileText size={13} className="shrink-0" />
+                                  <span>Open Resume</span>
+                                </button>
+                              </div>
+                            </motion.div>
+                          )}
+
+                          {dashboardTab === 'terminal' && (
+                            <motion.div
+                              key="tab-terminal"
+                              custom={tabDirection}
+                              variants={tabVariants}
+                              initial="initial"
+                              animate="animate"
+                              exit="exit"
+                              className="flex flex-col flex-1 justify-between gap-3 text-left"
+                            >
+                              <div className="flex flex-wrap gap-1.5 shrink-0">
+                                {(['cat bio.md', 'npm test', 'coffee --status'] as const).map((cmd) => (
+                                  <button
+                                    key={cmd}
+                                    type="button"
+                                    onClick={() => handleCmdClick(cmd)}
+                                    className={cn(
+                                      "px-2.5 min-h-[34px] rounded-lg text-[10px] font-mono transition-all border font-semibold cursor-pointer",
+                                      activeCmd === cmd
+                                        ? "bg-emerald-500/12 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                                        : "bg-neutral-100 dark:bg-neutral-900 border-neutral-200/60 dark:border-white/[0.07] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200"
+                                    )}
+                                  >
+                                    {cmd === 'coffee --status' ? 'coffee.sh' : cmd}
+                                  </button>
+                                ))}
+                              </div>
+
+                              <div className="flex-1 flex flex-col justify-center bg-neutral-950 border border-neutral-800/90 rounded-xl p-4 font-mono text-[11px] leading-relaxed text-neutral-300">
+                                <div className="flex items-center gap-1.5 mb-2 text-zinc-500 select-none text-[10px]">
+                                  <span>dhaval@portfolio:~$</span>
+                                  <span className="text-amber-400">{activeCmd}</span>
+                                </div>
+
+                                {activeCmd === 'cat bio.md' && (
+                                  <div className="text-zinc-300 space-y-1">
+                                    <span className="text-emerald-400 font-bold block">=== ENGINEERING SPEC ===</span>
+                                    <p className="leading-relaxed text-zinc-400">
+                                      Architecting resilient full-stack systems, sub-100ms client experiences, and tactile GenAI interfaces with production discipline.
+                                    </p>
+                                  </div>
+                                )}
+
+                                {activeCmd === 'npm test' && (
+                                  <div className="space-y-1 text-zinc-400">
+                                    <div className="flex items-center gap-1.5 text-emerald-400 font-semibold mb-1">
+                                      <CheckCircle2 size={12} className="shrink-0" />
+                                      <span>ALL SUITES GREEN [3/3]</span>
+                                    </div>
+                                    <p className="text-zinc-400">✓ strict TypeScript check passed</p>
+                                    <p className="text-zinc-400">✓ Lighthouse Core Vitals 99/100</p>
+                                    <p className="text-zinc-400">✓ tree-shaken production bundle ready</p>
+                                  </div>
+                                )}
+
+                                {activeCmd === 'coffee --status' && (
+                                  <div className="space-y-1 text-zinc-400">
+                                    <span className="text-purple-400 font-bold block">=== RUNTIME STATUS ===</span>
+                                    <p>Focus: <span className="text-emerald-400 font-semibold">Shipping Production Builds</span></p>
+                                    <p>Stack: <span className="text-sky-400 font-semibold">Next.js · React · MERN · GenAI</span></p>
+                                    <p>Response SLA: <span className="text-amber-400 font-semibold">&lt; 24 Hours</span></p>
+                                  </div>
+                                )}
+                              </div>
+                            </motion.div>
+                          )}
+
+                          {dashboardTab === 'metrics' && (
+                            <motion.div
+                              key="tab-metrics"
+                              custom={tabDirection}
+                              variants={tabVariants}
+                              initial="initial"
+                              animate="animate"
+                              exit="exit"
+                              className="flex flex-col flex-1 justify-between gap-4 text-left"
+                            >
+                              <div className="space-y-3 flex-1 justify-center flex flex-col">
+                                <div>
+                                  <div className="flex justify-between text-[10.5px] font-mono font-bold text-neutral-600 dark:text-neutral-300 mb-1">
+                                    <span>MERN / REACT STACK</span>
+                                    <span className="text-emerald-500 tabular-nums">
+                                      <AnimatedCounter value={98} duration={800} />
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full bg-neutral-200/70 dark:bg-neutral-950 rounded-full overflow-hidden">
+                                    <motion.div 
+                                      initial={{ width: 0 }}
+                                      animate={{ width: "98%" }}
+                                      transition={{ duration: 0.7, ease: "easeOut" }}
+                                      className="h-full bg-gradient-to-r from-emerald-500 to-sky-400 rounded-full"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <div className="flex justify-between text-[10.5px] font-mono font-bold text-neutral-600 dark:text-neutral-300 mb-1">
+                                    <span>FINTECH ARCHITECTURE</span>
+                                    <span className="text-indigo-500 dark:text-indigo-400 tabular-nums">
+                                      <AnimatedCounter value={94} duration={800} />
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full bg-neutral-200/70 dark:bg-neutral-950 rounded-full overflow-hidden">
+                                    <motion.div 
+                                      initial={{ width: 0 }}
+                                      animate={{ width: "94%" }}
+                                      transition={{ duration: 0.7, ease: "easeOut", delay: 0.08 }}
+                                      className="h-full bg-gradient-to-r from-indigo-500 to-purple-400 rounded-full"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <div className="flex justify-between text-[10.5px] font-mono font-bold text-neutral-600 dark:text-neutral-300 mb-1">
+                                    <span>CORE WEB VITALS</span>
+                                    <span className="text-amber-500 tabular-nums">
+                                      <AnimatedCounter value={99} duration={800} />
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full bg-neutral-200/70 dark:bg-neutral-950 rounded-full overflow-hidden">
+                                    <motion.div 
+                                      initial={{ width: 0 }}
+                                      animate={{ width: "99%" }}
+                                      transition={{ duration: 0.7, ease: "easeOut", delay: 0.16 }}
+                                      className="h-full bg-gradient-to-r from-amber-500 to-rose-400 rounded-full"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="w-full shrink-0">
+                                <div className="text-[9.5px] font-mono text-neutral-500 dark:text-neutral-400 tracking-wider mb-1.5 uppercase font-bold">
+                                  Runtime Signal Harmonics
+                                </div>
+                                <div className="flex items-end justify-center gap-1.5 h-11 w-full bg-neutral-100/80 dark:bg-neutral-950/60 rounded-xl p-2 border border-neutral-200/60 dark:border-white/[0.06] overflow-hidden">
+                                  {waveformHeights.map((peakHeight, k) => (
+                                    <motion.div
+                                      key={k}
+                                      className="w-[3px] rounded-full bg-emerald-500/80 dark:bg-emerald-400/75"
+                                      animate={{
+                                        height: [10, peakHeight, 10]
+                                      }}
+                                      transition={{
+                                        duration: 0.8 + (k % 5) * 0.12,
+                                        repeat: Infinity,
+                                        ease: "easeInOut"
+                                      }}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
-                    </motion.div>
+                    </>
                   )}
-                </AnimatePresence>
-              </div>
-
-              {/* Extra outer decorative floaters */}
-              <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-xl pointer-events-none" />
-                </>
-              )}
-            </motion.div>
-
-            {/* Small floating particles around the card */}
-            <motion.div
-              animate={{
-                y: [0, -10, 0],
-                x: [0, 5, 0],
-                opacity: [0.3, 0.8, 0.3]
-              }}
-              transition={{
-                repeat: Infinity,
-                duration: 4,
-                ease: "easeInOut"
-              }}
-              className="absolute -top-4 left-1/4 w-3 h-3 rounded-full bg-emerald-400/45 dark:bg-emerald-500/20 blur-[1px] pointer-events-none hidden lg:block"
-            />
-            <motion.div
-              animate={{
-                y: [0, 15, 0],
-                x: [0, -8, 0],
-                opacity: [0.2, 0.6, 0.2]
-              }}
-              transition={{
-                repeat: Infinity,
-                duration: 5,
-                ease: "easeInOut",
-                delay: 1
-              }}
-              className="absolute bottom-12 -left-6 w-2.5 h-2.5 rounded-full bg-blue-400/45 dark:bg-blue-500/20 blur-[1px] pointer-events-none hidden lg:block"
-            />
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -1270,28 +1291,27 @@ const ProjectSkeleton = () => (
 
 const Projects = ({ 
   highlightedTag, 
-  setHighlightedTag 
+  setHighlightedTag,
+  selectedProject,
+  setSelectedProject,
+  activeTechFilter,
+  setActiveTechFilter,
 }: { 
   highlightedTag: string | null; 
   setHighlightedTag: React.Dispatch<React.SetStateAction<string | null>>;
+  selectedProject: Project | null;
+  setSelectedProject: React.Dispatch<React.SetStateAction<Project | null>>;
+  activeTechFilter: string;
+  setActiveTechFilter: React.Dispatch<React.SetStateAction<string>>;
 }) => {
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [activeTechFilter, setActiveTechFilter] = useState<string>('all');
   const [hasFiltered, setHasFiltered] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   useEffect(() => {
     if (highlightedTag) {
       setActiveTechFilter('all');
     }
-  }, [highlightedTag]);
+  }, [highlightedTag, setActiveTechFilter]);
 
   const activeFilterObj =
     TECH_STACK_FILTERS.find((f) => f.id === activeTechFilter) ?? TECH_STACK_FILTERS[0];
@@ -1324,6 +1344,11 @@ const Projects = ({
           onSelectFilter={handleSelectTechFilter}
           projects={PROJECTS}
           visibleCount={filteredProjects.length}
+          viewMode={viewMode}
+          onChangeViewMode={(mode) => {
+            setViewMode(mode);
+            setHasFiltered(true);
+          }}
         />
 
         <AnimatePresence>
@@ -1335,7 +1360,6 @@ const Projects = ({
               className="flex items-center justify-between gap-3 bg-emerald-500/[0.04] dark:bg-emerald-500/[0.02] border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-5 py-3 rounded-2xl text-xs font-mono w-full max-w-md mx-auto mb-10 shadow-xs"
             >
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Showing matches for tech: <strong>{highlightedTag}</strong></span>
               </div>
               <button
@@ -1352,39 +1376,48 @@ const Projects = ({
 
         <div className="space-y-16 w-full">
           <AnimatePresence mode="wait">
-            {isLoading ? (
+            {featuredProjects.length > 0 ? (
               <motion.div 
-                key="projects-skeleton"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"
-              >
-                {[1, 2, 3].map((n) => (
-                  <ProjectSkeleton key={n} />
-                ))}
-              </motion.div>
-            ) : featuredProjects.length > 0 ? (
-              <motion.div 
-                key={`projects-content-${activeTechFilter}`}
-                initial={{ opacity: 0, y: 10 }}
+                key={`projects-content-${activeTechFilter}-${viewMode}`}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className={cn(
+                  viewMode === 'list'
+                    ? 'flex flex-col gap-6'
+                    : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[repeat(20,minmax(0,1fr))] gap-6 md:gap-7 items-stretch'
+                )}
               >
-                {featuredProjects.map((project, i) => (
-                  <ProjectCard 
-                    key={project.id}
-                    project={project}
-                    index={i}
-                    onClick={() => setSelectedProject(project)}
-                    highlightedTag={highlightedTag}
-                    instantReveal={hasFiltered}
-                    activeFilterId={activeTechFilter}
-                  />
-                ))}
+                {featuredProjects.map((project, i) => {
+                  const total = featuredProjects.length;
+                  let layoutVariant: ProjectLayoutVariant = 'compact';
+                  if (viewMode === 'grid') {
+                    if (total % 2 === 1 && i === total - 1) {
+                      layoutVariant = 'full';
+                    } else {
+                      const pos = i % 4;
+                      if (pos === 0) layoutVariant = 'wide-left';
+                      else if (pos === 3) layoutVariant = 'wide-right';
+                      else layoutVariant = 'compact';
+                    }
+                  }
+
+                  return (
+                    <ProjectCard 
+                      key={project.id}
+                      project={project}
+                      index={i}
+                      rankNumber={i + 1}
+                      onClick={() => setSelectedProject(project)}
+                      highlightedTag={highlightedTag}
+                      instantReveal={hasFiltered}
+                      activeFilterId={activeTechFilter}
+                      layoutVariant={layoutVariant}
+                      viewMode={viewMode}
+                    />
+                  );
+                })}
               </motion.div>
             ) : archivedProjects.length === 0 ? (
               <motion.div
@@ -1410,11 +1443,11 @@ const Projects = ({
           </AnimatePresence>
 
           {/* Older & Archived Projects Area */}
-          {!isLoading && archivedProjects.length > 0 && (
+          {archivedProjects.length > 0 && (
             <motion.div 
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: hasFiltered ? 0 : 0.25 }}
+              transition={{ duration: 0.3, delay: hasFiltered ? 0 : 0.15 }}
               className={cn(
                 featuredProjects.length > 0 && "pt-12 border-t border-neutral-100 dark:border-white/[0.04]"
               )}
@@ -1427,25 +1460,33 @@ const Projects = ({
               </div>
               
               <div className="grid gap-4">
-                {archivedProjects.map((project) => {
+                {archivedProjects.map((project, idx) => {
                   const isRowMatching = highlightedTag ? project.tags.includes(highlightedTag) : false;
                   const hasRowHighlight = !!highlightedTag;
+                  const archiveRank = String(featuredProjects.length + idx + 1).padStart(2, '0');
                   return (
                     <HoverPreviewTooltip key={project.id} project={project} className="w-full block">
-                      <div 
+                      <motion.div 
+                        initial={{ opacity: 0, y: 16 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: '-40px' }}
+                        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                         onClick={() => setSelectedProject(project)}
                         className={cn(
-                          "group flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-5 rounded-2xl bg-neutral-50/50 dark:bg-neutral-900/10 border transition-all cursor-pointer shadow-sm",
+                          "group flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-5 rounded-2xl bg-neutral-50/50 dark:bg-neutral-900/20 border transition-all cursor-pointer shadow-sm",
                           !hasRowHighlight
-                            ? "border-neutral-100 dark:border-white/[0.02] hover:border-neutral-200 dark:hover:border-white/5 hover:bg-neutral-100/40 dark:hover:bg-neutral-900/30"
+                            ? "border-neutral-200/70 dark:border-white/[0.06] hover:border-emerald-500/30 dark:hover:border-emerald-500/25 hover:bg-neutral-100/50 dark:hover:bg-neutral-900/40"
                             : isRowMatching
-                              ? "border-emerald-500/70 dark:border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.12)] ring-1 ring-emerald-500/10 scale-[1.005]"
+                              ? "border-emerald-500/70 dark:border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.12)] ring-1 ring-emerald-500/10"
                               : "border-neutral-150/10 dark:border-white/[0.01] opacity-35 dark:opacity-20"
                         )}
                         id={`archived-project-row-${project.id}`}
                       >
                         <div className="flex items-center gap-4">
-                          <div className="relative w-16 h-12 rounded-xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 shrink-0 border border-neutral-200/40 dark:border-white/5 shadow-sm">
+                          <span className="font-serif italic text-xl font-bold tabular-nums text-neutral-400 dark:text-neutral-500 group-hover:text-emerald-500 transition-colors shrink-0 w-7">
+                            {archiveRank}
+                          </span>
+                          <div className="relative w-16 h-12 rounded-xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 shrink-0 border border-neutral-200/50 dark:border-white/10 shadow-sm">
                             <img 
                               src={project.image} 
                               alt={project.title}
@@ -1458,7 +1499,8 @@ const Projects = ({
                               <h4 className="text-base font-bold text-neutral-900 dark:text-white group-hover:text-emerald-500 transition-colors">
                                 {project.title}
                               </h4>
-                              <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 bg-neutral-100 dark:bg-white/5 px-2 py-0.5 rounded-full border border-neutral-200/35 dark:border-white/5">
+                              <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700 text-xs">·</span>
+                              <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
                                 {project.date}
                               </span>
                             </div>
@@ -1513,7 +1555,7 @@ const Projects = ({
                             </a>
                           </div>
                         </div>
-                      </div>
+                      </motion.div>
                     </HoverPreviewTooltip>
                   );
                 })}
@@ -1522,6 +1564,8 @@ const Projects = ({
           )}
 
         </div>
+
+        <GitHubActivityStrip />
 
         {/* Sliding Technical Case Detail Panel */}
         <AnimatePresence>
@@ -1567,75 +1611,41 @@ const EducationItemSkeleton = () => (
 );
 
 const Education = () => {
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1100);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
-    <section id="education" className="py-16 md:py-32 px-4 sm:px-6 bg-neutral-50 dark:bg-neutral-900/30 scroll-mt-20 sm:scroll-mt-24">
+    <section id="education" className="py-14 sm:py-20 md:py-28 px-4 sm:px-6 bg-neutral-50 dark:bg-neutral-900/30 scroll-mt-16 sm:scroll-mt-24">
       <div className="max-w-7xl mx-auto">
         <SectionHeader 
           title="Academic" 
           subtitle="Education History" 
-          icon={GraduationCap} 
+          icon={GraduationCap}
+          className="mb-10 md:mb-14"
         />
         
-        <div className="space-y-12">
-          <AnimatePresence mode="wait">
-            {isLoading ? (
-              <motion.div
-                key="education-skeleton"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-12"
-              >
-                {[1, 2].map((n) => (
-                  <EducationItemSkeleton key={n} />
-                ))}
-              </motion.div>
-            ) : (
-              <motion.div
-                key="education-content"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.15 }}
-                className="space-y-12"
-              >
-                {EDUCATION.map((edu, i) => (
-                  <motion.div
-                    key={edu.id}
-                    initial={{ opacity: 0, x: -30, filter: "blur(5px)" }}
-                    whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                    viewport={{ once: true, margin: "-50px" }}
-                    transition={{ duration: 0.6, delay: i * 0.15, ease: "easeOut" }}
-                    className="relative pl-8 border-l border-neutral-200 dark:border-white/10"
-                  >
-                    <div className="absolute -left-[5px] top-0 w-[9px] h-[9px] rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-                      <div>
-                        <h3 className="text-2xl font-bold">{edu.institution}</h3>
-                        <p className="text-emerald-500 font-medium">{edu.degree}</p>
-                      </div>
-                      <div className="text-sm font-mono text-neutral-500 bg-neutral-100 dark:bg-white/5 px-3 py-1 rounded-full border border-neutral-200 dark:border-white/10 self-start md:self-center">
-                        {edu.period}
-                      </div>
-                    </div>
-                    <p className="text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed">
-                      {edu.description}
-                    </p>
-                  </motion.div>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+        <div className="space-y-10">
+          {EDUCATION.map((edu, i) => (
+            <motion.div
+              key={edu.id}
+              initial={{ opacity: 0, x: -24, filter: "blur(4px)" }}
+              whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ duration: 0.5, delay: i * 0.12, ease: "easeOut" }}
+              className="relative pl-6 sm:pl-8 border-l border-neutral-200 dark:border-white/10"
+            >
+              <div className="absolute -left-[5px] top-1.5 w-[9px] h-[9px] rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
+              <div className="flex flex-col md:flex-row md:items-baseline justify-between gap-1.5 md:gap-4 mb-3">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-bold text-neutral-950 dark:text-white">{edu.institution}</h3>
+                  <p className="text-emerald-600 dark:text-emerald-400 font-medium text-sm sm:text-base mt-0.5">{edu.degree}</p>
+                </div>
+                <span className="text-xs sm:text-sm font-mono text-neutral-500 dark:text-neutral-400 tabular-nums shrink-0">
+                  {edu.period}
+                </span>
+              </div>
+              <p className="text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed">
+                {edu.description}
+              </p>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>
@@ -1662,10 +1672,10 @@ const SkillGroupSkeleton = () => (
   </div>
 );
 
-const Skills = () => {
-  const categories = ['Frontend', 'Backend', 'State Management', 'AI & Tools', 'Soft Skills'];
+const Skills = ({ theme }: { theme: string }) => {
+  const categories: SkillCategory[] = ['Frontend', 'Backend', 'State Management', 'AI & Tools', 'Soft Skills'];
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [selectedRadarCategory, setSelectedRadarCategory] = useState<SkillCategory | 'Overview'>('Overview');
   const [hasHover, setHasHover] = useState(false);
 
   useEffect(() => {
@@ -1733,13 +1743,6 @@ const Skills = () => {
     }
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
-
   const categoryDescriptions: Record<string, string> = {
     'Frontend': 'Interfaces and user experience using modern frameworks.',
     'Backend': 'Server-side logic, APIs, and database management.',
@@ -1770,37 +1773,29 @@ const Skills = () => {
   };
   
   return (
-    <section id="skills" className="py-16 md:py-32 px-4 sm:px-6 scroll-mt-20 sm:scroll-mt-24">
+    <section id="skills" className="py-14 sm:py-20 md:py-28 px-4 sm:px-6 scroll-mt-16 sm:scroll-mt-24">
       <div className="max-w-7xl mx-auto">
         <SectionHeader 
           title="Expertise" 
           subtitle="Technical & Soft Skills" 
-          icon={Code2} 
+          icon={Code2}
+          className="mb-8 md:mb-10"
+        />
+
+        <SkillsRadarChart
+          selectedCategory={selectedRadarCategory}
+          onSelectCategory={setSelectedRadarCategory}
+          theme={theme}
         />
         
-        <AnimatePresence mode="wait">
-          {isLoading ? (
-            <motion.div 
-              key="skills-skeleton"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 xl:gap-8"
-            >
-              {categories.map((cat) => (
-                <SkillGroupSkeleton key={cat} />
-              ))}
-            </motion.div>
-          ) : (
-            <motion.div 
-              key="skills-content"
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-80px" }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 xl:gap-8"
-            >
+        <motion.div 
+          key="skills-content"
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-80px" }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 xl:gap-8"
+        >
               {categories.map((cat, catIndex) => {
                 const catColors: Record<string, { bg: string; border: string; text: string; shadow: string; hoverText: string; indicator: string; borderTop: string }> = {
                   'Frontend': {
@@ -1852,21 +1847,36 @@ const Skills = () => {
 
                 const colors = catColors[cat] || catColors['Frontend'];
 
+                const isRadarSelected = selectedRadarCategory === cat;
+                const isRadarDimmed = selectedRadarCategory !== 'Overview' && !isRadarSelected;
+
                 return (
                   <motion.div 
                     key={cat}
                     variants={cardVariants}
-                    className="relative p-6 pt-8 rounded-[24px] border border-neutral-100 dark:border-white/[0.03] bg-neutral-50/30 dark:bg-neutral-900/5 hover:border-neutral-200/50 dark:hover:border-white/10 hover:bg-neutral-50/50 dark:hover:bg-neutral-900/10 transition-all duration-300 overflow-hidden"
+                    className={cn(
+                      "relative p-6 pt-8 rounded-[24px] border transition-all duration-300 overflow-hidden",
+                      isRadarSelected
+                        ? "border-emerald-500/40 dark:border-emerald-400/35 bg-neutral-50/80 dark:bg-neutral-900/30 shadow-md"
+                        : isRadarDimmed
+                          ? "border-neutral-100 dark:border-white/[0.03] bg-neutral-50/20 dark:bg-neutral-900/5 opacity-60 hover:opacity-100"
+                          : "border-neutral-100 dark:border-white/[0.03] bg-neutral-50/30 dark:bg-neutral-900/5 hover:border-neutral-200/50 dark:hover:border-white/10 hover:bg-neutral-50/50 dark:hover:bg-neutral-900/10"
+                    )}
                   >
                     {/* Visual Card Accent Bar */}
                     <div className={`absolute top-0 left-0 right-0 h-[2.5px] opacity-70 dark:opacity-55 ${colors.indicator}`} />
 
                     <div className="relative inline-block mb-6 skills-category-header">
                       <h3 
-                        className="text-lg font-bold flex items-start gap-2 cursor-help group select-none font-serif"
+                        className="text-lg font-bold flex items-start gap-2 cursor-pointer group select-none font-serif"
                         onMouseEnter={() => hasHover && setHoveredCategory(cat)}
                         onMouseLeave={() => hasHover && setHoveredCategory(null)}
-                        onClick={() => setHoveredCategory(hoveredCategory === cat ? null : cat)}
+                        onClick={() => {
+                          playNavClickSound();
+                          setHoveredCategory(hoveredCategory === cat ? null : cat);
+                          setSelectedRadarCategory(prev => prev === cat ? 'Overview' : cat);
+                        }}
+                        title={isRadarSelected ? "Click to show all categories on radar" : `Inspect ${cat} on radar chart`}
                       >
                         <span className={`w-2.5 h-2.5 rounded-full ${colors.indicator} mt-2 group-hover:scale-150 transition-transform duration-300 shrink-0`} />
                         <span className="flex items-center gap-1.5 flex-wrap">
@@ -1890,41 +1900,37 @@ const Skills = () => {
                       </AnimatePresence>
                     </div>
 
-                    <div className="flex flex-col gap-3 items-start animate-fade-in w-full">
+                    <div className="flex flex-row flex-wrap lg:flex-col gap-2.5 items-start animate-fade-in w-full">
                       {SKILLS.filter(s => s.category === cat).map((skill, i) => {
                         const Icon = getIcon(skill.name);
 
                         return (
                           <motion.div
                             key={skill.name}
-                            initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                            initial={{ opacity: 0, scale: 0.9, y: 8 }}
                             whileInView={{ opacity: 1, scale: 1, y: 0 }}
                             whileHover={hasHover ? { 
-                              scale: 1.05, 
-                              rotate: i % 2 === 0 ? 1.5 : -1.5,
-                              x: 4,
+                              scale: 1.04, 
+                              rotate: i % 2 === 0 ? 1 : -1,
+                              x: 3,
                               backgroundColor: colors.bg,
                               borderColor: colors.border,
                               boxShadow: colors.shadow
                             } : {}}
-                            whileTap={{ scale: 0.95 }}
+                            whileTap={{ scale: 0.96 }}
                             viewport={{ once: true }}
                             transition={{ 
                               type: "spring",
                               stiffness: 260,
                               damping: 18,
-                              delay: (catIndex * 0.05) + (i * 0.02) 
+                              delay: (catIndex * 0.04) + (i * 0.015) 
                             }}
-                            className="group flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-neutral-100/50 dark:bg-white/5 border border-neutral-200/50 dark:border-white/10 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all cursor-pointer select-none shadow-sm hover:z-10 w-fit animate-fade-in"
+                            className="group flex items-center gap-2 px-3.5 py-2.5 min-h-[40px] rounded-xl bg-neutral-100/70 dark:bg-white/5 border border-neutral-200/60 dark:border-white/10 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all cursor-pointer select-none shadow-2xs hover:z-10 w-fit"
                           >
-                            <motion.div
-                              whileHover={hasHover ? { rotate: [0, -15, 15, -10, 0], scale: 1.2 } : {}}
-                              transition={{ duration: 0.4 }}
-                              className={`${colors.text} ${colors.hoverText} pb-0.5 transition-colors`}
-                            >
+                            <div className={`${colors.text} ${colors.hoverText} transition-colors`}>
                               <Icon size={13} />
-                            </motion.div>
-                            {skill.name}
+                            </div>
+                            <span>{skill.name}</span>
                           </motion.div>
                         );
                       })}
@@ -1933,8 +1939,6 @@ const Skills = () => {
                 );
               })}
             </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </section>
   );
@@ -2101,32 +2105,43 @@ const Contact = () => {
     }
   };
 
+  const ambientDots = [
+    { size: 12, top: '12%', left: '8%', dur: 9, delay: 0 },
+    { size: 18, top: '28%', left: '84%', dur: 11, delay: 1 },
+    { size: 10, top: '46%', left: '16%', dur: 8, delay: 2 },
+    { size: 16, top: '62%', left: '76%', dur: 12, delay: 0.5 },
+    { size: 14, top: '78%', left: '22%', dur: 10, delay: 1.5 },
+    { size: 11, top: '20%', left: '54%', dur: 9.5, delay: 2.2 },
+    { size: 15, top: '72%', left: '48%', dur: 11.5, delay: 0.8 },
+    { size: 9, top: '38%', left: '92%', dur: 8.5, delay: 1.8 },
+  ];
+
   return (
-    <section id="contact" className="py-16 md:py-32 px-4 sm:px-6 relative overflow-hidden scroll-mt-20 sm:scroll-mt-24">
+    <section id="contact" className="py-14 sm:py-20 md:py-28 px-4 sm:px-6 relative overflow-hidden scroll-mt-16 sm:scroll-mt-24">
       {/* Confetti animation on successful form submission */}
       <SuccessConfetti active={status === 'success'} />
 
-      {/* Animated background particles effect */}
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-30">
-        {[...Array(20)].map((_, i) => (
+      {/* Deterministic background particles */}
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-25">
+        {ambientDots.map((dot, i) => (
           <motion.div
             key={i}
             className="absolute rounded-full bg-emerald-500/20"
             style={{
-              width: Math.random() * 20 + 5,
-              height: Math.random() * 20 + 5,
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
+              width: dot.size,
+              height: dot.size,
+              top: dot.top,
+              left: dot.left,
             }}
             animate={{
-              y: [0, -100],
-              opacity: [0, 1, 0],
+              y: [0, -80],
+              opacity: [0, 0.8, 0],
             }}
             transition={{
-              duration: Math.random() * 10 + 5,
+              duration: dot.dur,
               repeat: Infinity,
               ease: "linear",
-              delay: Math.random() * 5,
+              delay: dot.delay,
             }}
           />
         ))}
@@ -2137,12 +2152,13 @@ const Contact = () => {
           title="Connect" 
           subtitle="CONTACT" 
           centered 
+          className="mb-10"
         />
         
-        <div className="text-center mb-12">
-          <p className="text-emerald-500 font-medium mb-2">Please provide your feedback</p>
-          <p className="text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
-            Have a project for me? I'd love to hear from you, give me a shout by email or by using the form below.
+        <div className="text-center mb-10">
+          <p className="text-emerald-600 dark:text-emerald-400 font-medium mb-2 text-sm">Let&apos;s build something production-grade</p>
+          <p className="text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto text-sm sm:text-base">
+            Have a project or role in mind? Reach out via email or send a direct message below.
           </p>
         </div>
 
@@ -2156,82 +2172,78 @@ const Contact = () => {
             <motion.div 
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="glass p-12 rounded-[32px] text-center border border-emerald-500/30 bg-emerald-500/5"
+              className="glass p-8 sm:p-12 rounded-[28px] text-center border border-emerald-500/30 bg-emerald-500/5"
             >
-              <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+              <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-5">
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
                 >
-                  <MessageCircle size={40} className="text-emerald-500" />
+                  <MessageCircle size={32} className="text-emerald-500" />
                 </motion.div>
               </div>
-              <h3 className="text-3xl font-serif font-bold text-neutral-900 dark:text-white mb-4">Message Sent!</h3>
-              <p className="text-neutral-600 dark:text-neutral-300 mb-8 max-w-md mx-auto">
-                Thanks for reaching out, <span className="text-emerald-500 font-bold">Dhaval</span> has received your message and will get back to you within 24 hours.
+              <h3 className="text-2xl sm:text-3xl font-serif font-bold text-neutral-900 dark:text-white mb-3">Message Sent!</h3>
+              <p className="text-neutral-600 dark:text-neutral-300 mb-7 max-w-md mx-auto text-sm sm:text-base">
+                Thanks for reaching out, <span className="text-emerald-500 font-bold">Dhaval</span> has received your message and will reply within 24 hours.
               </p>
               <button 
                 onClick={() => setStatus('idle')}
-                className="px-8 py-3 bg-white text-black font-bold rounded-lg hover:bg-emerald-500 hover:text-white transition-all transform active:scale-95"
+                className="min-h-[48px] px-7 bg-neutral-900 dark:bg-white text-white dark:text-black font-bold rounded-xl hover:bg-emerald-500 hover:text-neutral-950 transition-all active:scale-95 cursor-pointer"
               >
-                SEND ANOTHER MESSAGE
+                Send Another Message
               </button>
             </motion.div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="relative group">
+            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 <input
                   type="text"
                   id="name"
                   required
-                  className="w-full bg-transparent border border-neutral-200 dark:border-white/20 px-6 py-4 text-neutral-950 dark:text-white focus:outline-none focus:border-emerald-500 transition-all rounded-xl hover:border-neutral-950/20 dark:hover:border-white/40"
+                  className="w-full min-h-[50px] bg-transparent border border-neutral-200 dark:border-white/20 px-4 sm:px-5 py-3 text-base text-neutral-950 dark:text-white focus:outline-none focus:border-emerald-500 transition-all rounded-xl hover:border-neutral-950/20 dark:hover:border-white/40"
                   placeholder="Your Name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 />
-              </div>
-              
-              <div className="relative group">
+                
                 <input
                   type="email"
                   id="email"
                   required
-                  className="w-full bg-transparent border border-neutral-200 dark:border-white/20 px-6 py-4 text-neutral-950 dark:text-white focus:outline-none focus:border-emerald-500 transition-all rounded-xl hover:border-neutral-950/20 dark:hover:border-white/40"
+                  className="w-full min-h-[50px] bg-transparent border border-neutral-200 dark:border-white/20 px-4 sm:px-5 py-3 text-base text-neutral-950 dark:text-white focus:outline-none focus:border-emerald-500 transition-all rounded-xl hover:border-neutral-950/20 dark:hover:border-white/40"
                   placeholder="Enter email address"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 />
               </div>
 
-              <div className="relative group">
-                <textarea
-                  id="message"
-                  required
-                  rows={6}
-                  className="w-full bg-transparent border border-neutral-200 dark:border-white/20 px-6 py-4 text-neutral-950 dark:text-white focus:outline-none focus:border-emerald-500 transition-all rounded-xl hover:border-neutral-950/20 dark:hover:border-white/40 resize-none"
-                  placeholder="Your Message"
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                />
-              </div>
+              <textarea
+                id="message"
+                required
+                rows={5}
+                className="w-full bg-transparent border border-neutral-200 dark:border-white/20 px-4 sm:px-5 py-3.5 text-base text-neutral-950 dark:text-white focus:outline-none focus:border-emerald-500 transition-all rounded-xl hover:border-neutral-950/20 dark:hover:border-white/40 resize-none"
+                placeholder="Tell me about your project or opportunity..."
+                value={formData.message}
+                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+              />
 
-              <div className="flex flex-col items-center gap-6">
+              <div className="flex flex-col items-center gap-5 pt-1">
                 <button
                   id="submit-btn"
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full sm:w-auto px-12 py-4 bg-emerald-500 text-black font-black tracking-[0.2em] hover:bg-emerald-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase rounded-xl flex items-center justify-center gap-3 shadow-[0_10px_30px_rgba(16,185,129,0.3)] hover:shadow-[0_15px_40px_rgba(16,185,129,0.4)] active:scale-95"
+                  className="w-full sm:w-auto min-h-[52px] px-10 py-3.5 bg-emerald-500 text-neutral-950 font-black tracking-wider hover:bg-emerald-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase rounded-xl flex items-center justify-center gap-2.5 shadow-[0_10px_30px_rgba(16,185,129,0.25)] hover:shadow-[0_15px_40px_rgba(16,185,129,0.35)] active:scale-98 cursor-pointer text-sm"
                 >
                   {isSubmitting ? (
                     <>
                       <div className="w-5 h-5 border-3 border-black border-t-transparent rounded-full animate-spin" />
-                      <span>SENDING...</span>
+                      <span>Sending...</span>
                     </>
                   ) : (
                     <>
-                      <span>SUBMIT MESSAGE</span>
-                      <ArrowUpRight size={20} />
+                      <span>Send Message</span>
+                      <ArrowUpRight size={18} />
                     </>
                   )}
                 </button>
@@ -2331,7 +2343,7 @@ const Contact = () => {
                     href={social.url} 
                     target="_blank" 
                     rel="noreferrer"
-                    className="p-2 sm:p-2.5 rounded-full border border-neutral-200 dark:border-white/5 bg-neutral-100/35 dark:bg-neutral-900/35 text-neutral-600 dark:text-neutral-400 hover:text-white hover:bg-emerald-500 hover:border-emerald-500 dark:hover:bg-emerald-500 dark:hover:text-emerald-500 transition-all duration-300 shadow-xs flex items-center justify-center group"
+                    className="min-w-[44px] min-h-[44px] rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-100/50 dark:bg-neutral-900/40 text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 hover:bg-emerald-500 hover:border-emerald-500 dark:hover:bg-emerald-500 dark:hover:text-neutral-950 transition-all duration-300 shadow-xs flex items-center justify-center group"
                     aria-label={social.label}
                   >
                     {social.customSvg ? (
@@ -2348,7 +2360,7 @@ const Contact = () => {
           {/* Tech Stack Marquee Carousel */}
           <motion.div 
             variants={footerItemVariants}
-            className="mt-12 pt-8 pb-4 border-t border-neutral-200/40 dark:border-white/[0.04] w-full overflow-hidden"
+            className="mt-10 pt-8 pb-4 border-t border-neutral-200/40 dark:border-white/[0.04] w-full overflow-hidden"
           >
             <h4 className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-neutral-400 dark:text-neutral-500 mb-6 text-center">
               CORE TECHNOLOGIES &amp; TOOLKIT
@@ -2356,8 +2368,8 @@ const Contact = () => {
             
             <div className="relative w-full overflow-hidden">
               {/* Fade out masks on the sides */}
-              <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white dark:from-neutral-950 to-transparent z-10" />
-              <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white dark:from-neutral-950 to-transparent z-10" />
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-16 bg-gradient-to-r from-white dark:from-neutral-950 to-transparent z-10" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-16 bg-gradient-to-l from-white dark:from-neutral-950 to-transparent z-10" />
               
               <style>{`
                 @keyframes marquee {
@@ -2372,17 +2384,16 @@ const Contact = () => {
                 }
               `}</style>
               
-              <div className="flex w-max animate-marquee gap-6 py-2 select-none">
-                {/* First cycle and second cycle for seamless seamless loops */}
+              <div className="flex w-max animate-marquee gap-4 sm:gap-6 py-2 select-none">
                 {[...TECH_ITEMS, ...TECH_ITEMS].map((tech, idx) => (
                   <div 
                     key={`tech-item-${idx}`}
-                    className="group/tech flex items-center gap-2.5 px-4.5 py-2.5 rounded-2xl border border-neutral-100 dark:border-white/[0.03] bg-neutral-50/40 dark:bg-neutral-900/5 hover:bg-white dark:hover:bg-neutral-900/30 hover:border-neutral-200 dark:hover:border-white/10 hover:shadow-xs transition-all duration-300 cursor-default"
+                    className="group/tech flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-neutral-100 dark:border-white/[0.04] bg-neutral-50/50 dark:bg-neutral-900/10 hover:bg-white dark:hover:bg-neutral-900/30 hover:border-neutral-200 dark:hover:border-white/10 hover:shadow-xs transition-all duration-300 cursor-default"
                   >
-                    <div className="transition-all duration-300 filter grayscale opacity-45 group-hover/tech:grayscale-0 group-hover/tech:opacity-100 group-hover/tech:scale-105 flex items-center justify-center">
+                    <div className="transition-all duration-300 filter grayscale opacity-55 group-hover/tech:grayscale-0 group-hover/tech:opacity-100 group-hover/tech:scale-105 flex items-center justify-center">
                       {tech.icon}
                     </div>
-                    <span className="text-xs font-bold text-neutral-400 group-hover/tech:text-neutral-800 dark:group-hover/tech:text-neutral-200 transition-colors">
+                    <span className="text-xs font-bold text-neutral-500 group-hover/tech:text-neutral-800 dark:group-hover/tech:text-neutral-200 transition-colors">
                       {tech.name}
                     </span>
                   </div>
@@ -2391,41 +2402,21 @@ const Contact = () => {
             </div>
           </motion.div>
 
-          {/* Sub Footer row */}
+          {/* Sub Footer row with mobile dock clearance */}
           <motion.div 
             variants={footerItemVariants}
-            className="pt-8 border-t border-neutral-200/50 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-6 pb-12"
+            className="pt-8 border-t border-neutral-200/50 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 pb-24 md:pb-8"
           >
-            <motion.div 
-              whileHover={{ scale: 1.01 }}
-              className="px-6 py-2.5 rounded-full bg-neutral-50 dark:bg-neutral-900/40 border border-neutral-100 dark:border-white/[0.03] hover:border-emerald-500/20 hover:dark:border-emerald-400/20 transition-all duration-300 flex items-center gap-2 flex-wrap justify-center text-center shadow-xs cursor-default select-none group/footer"
-            >
-              <span className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400 font-bold">
-                Designed &amp; Engineered with
+            <div className="px-5 py-2.5 rounded-full bg-neutral-50 dark:bg-neutral-900/40 border border-neutral-200/50 dark:border-white/[0.05] flex items-center gap-1.5 flex-wrap justify-center text-center shadow-2xs select-none">
+              <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
+                Designed &amp; Engineered by
               </span>
-              <motion.span 
-                animate={{ 
-                  scale: [1, 1.2, 1, 1.2, 1],
-                  filter: ["drop-shadow(0 0 1px rgba(168,85,247,0.3))", "drop-shadow(0 0 4px rgba(168,85,247,0.6))", "drop-shadow(0 0 1px rgba(168,85,247,0.3))"]
-                }}
-                transition={{ 
-                  repeat: Infinity,
-                  duration: 1.6,
-                  ease: "easeInOut"
-                }}
-                className="inline-block text-purple-500 text-sm mx-0.5"
-              >
-                💜
-              </motion.span>
-              <span className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400 font-bold">
-                by
+              <span className="font-sans text-xs tracking-wider font-extrabold text-emerald-600 dark:text-emerald-400 uppercase">
+                Dhaval Panchal
               </span>
-              <span className="font-sans text-xs sm:text-[13px] tracking-widest ml-1 font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-indigo-500 to-emerald-500 dark:from-purple-400 dark:via-emerald-400 dark:to-blue-400 uppercase transition-all duration-300 group-hover/footer:brightness-110">
-                DHAVAL PANCHAL
-              </span>
-            </motion.div>
+            </div>
             
-            <div className="text-[11px] font-mono font-bold text-neutral-400 dark:text-neutral-600 uppercase tracking-widest text-center sm:text-right">
+            <div className="text-[11px] font-mono font-semibold text-neutral-500 dark:text-neutral-500 uppercase tracking-widest text-center sm:text-right">
               © {new Date().getFullYear()} All rights reserved.
             </div>
           </motion.div>
@@ -2504,7 +2495,7 @@ const Features = () => {
   } as const;
 
   return (
-    <section id="why-hire-me" className="py-20 md:py-32 px-4 sm:px-6 relative overflow-hidden scroll-mt-20 sm:scroll-mt-24">
+    <section id="why-hire-me" className="py-14 sm:py-20 md:py-28 px-4 sm:px-6 relative overflow-hidden scroll-mt-16 sm:scroll-mt-24">
       <div className="absolute inset-0 bg-neutral-50/50 dark:bg-neutral-950/20 pointer-events-none" />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -2513,12 +2504,12 @@ const Features = () => {
           initial={{ opacity: 0, y: 25 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="text-center mb-16 md:mb-24"
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="text-center mb-10 md:mb-16"
         >
-          <span className="text-[10px] uppercase font-extrabold font-mono tracking-widest text-emerald-500 mb-2 block animate-pulse">Value Proposition</span>
+          <span className="text-[11px] uppercase font-bold font-mono tracking-widest text-emerald-600 dark:text-emerald-400 mb-2 block">Value Proposition</span>
           <h2 className="text-3xl md:text-5xl font-serif font-bold text-neutral-950 dark:text-white">Why Hire Me</h2>
-          <p className="text-neutral-500 dark:text-neutral-400 text-sm mt-3 max-w-lg mx-auto">
+          <p className="text-neutral-600 dark:text-neutral-400 text-sm sm:text-base mt-3 max-w-lg mx-auto">
             Combining rigorous software engineering, clean performance constraints, and UI elegance to build elite digital products.
           </p>
         </motion.div>
@@ -2607,10 +2598,10 @@ const ScrollToTop = () => {
           whileHover={{ scale: 1.1, backgroundColor: '#10b981' }}
           whileTap={{ scale: 0.9 }}
           onClick={scrollToTop}
-          className="fixed bottom-28 right-6 md:bottom-8 md:right-8 z-50 p-3.5 sm:p-4 rounded-full bg-neutral-900 dark:bg-emerald-500 text-white shadow-2xl border border-white/10 dark:border-none flex items-center justify-center transition-colors group"
+          className="fixed bottom-24 right-4 md:bottom-8 md:right-8 z-50 w-11 h-11 md:w-12 md:h-12 rounded-full bg-neutral-900 dark:bg-emerald-500 text-white dark:text-neutral-950 shadow-xl border border-white/10 dark:border-none flex items-center justify-center transition-colors group cursor-pointer"
           aria-label="Scroll to top"
         >
-          <ArrowUp size={22} className="group-hover:animate-bounce" />
+          <ArrowUp size={20} className="group-hover:-translate-y-0.5 transition-transform" />
         </motion.button>
       )}
     </AnimatePresence>
@@ -2638,8 +2629,8 @@ const MobileDock = ({ activeSection }: { activeSection: string }) => {
   };
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[45] md:hidden w-[90%] max-w-[380px] xs:max-w-xs px-2.5">
-      <div className="bg-white/70 dark:bg-neutral-950/75 border border-neutral-200/50 dark:border-white/10 backdrop-blur-xl rounded-2xl shadow-xl shadow-neutral-900/10 dark:shadow-black/50 px-2.5 py-1.5 flex items-center justify-around w-full">
+    <div className="fixed bottom-3 inset-x-3 z-[45] md:hidden mx-auto max-w-[420px] pb-[env(safe-area-inset-bottom)]">
+      <div className="bg-white/88 dark:bg-neutral-950/88 border border-neutral-200/70 dark:border-white/10 backdrop-blur-xl rounded-2xl shadow-xl shadow-neutral-900/10 dark:shadow-black/50 px-1.5 py-1.5 grid grid-cols-5 items-center w-full">
         {dockSections.map((sec) => {
           const Icon = sec.icon;
           const isActive = activeSection.toLowerCase() === sec.id;
@@ -2647,14 +2638,14 @@ const MobileDock = ({ activeSection }: { activeSection: string }) => {
             <button
               key={sec.id}
               onClick={() => handleDockClick(sec.id)}
-              className="relative py-1 flex flex-col items-center justify-center rounded-xl transition-all duration-300 group focus:outline-none flex-1 min-h-[44px]"
+              className="relative py-1 flex flex-col items-center justify-center rounded-xl transition-all duration-200 group focus:outline-none min-h-[44px]"
               aria-label={`Scroll to ${sec.name}`}
             >
               <AnimatePresence>
                 {isActive && (
                   <motion.div
                     layoutId="activeDockIndicator"
-                    className="absolute inset-0 bg-emerald-500/10 dark:bg-emerald-500/15 rounded-xl border border-emerald-500/20"
+                    className="absolute inset-0 bg-emerald-500/12 dark:bg-emerald-500/15 rounded-xl border border-emerald-500/25"
                     transition={{ type: 'spring', stiffness: 380, damping: 28 }}
                   />
                 )}
@@ -2662,17 +2653,17 @@ const MobileDock = ({ activeSection }: { activeSection: string }) => {
               <Icon 
                 size={18} 
                 className={cn(
-                  "transition-transform duration-300 group-active:scale-90 relative z-10",
+                  "transition-transform duration-200 group-active:scale-90 relative z-10",
                   isActive 
-                    ? "text-emerald-500 dark:text-emerald-400 scale-105" 
+                    ? "text-emerald-600 dark:text-emerald-400 scale-105" 
                     : "text-neutral-500 dark:text-neutral-400"
                 )}
               />
               <span className={cn(
-                "text-[8.5px] font-bold tracking-tight mt-0.5 transition-colors duration-300 font-sans relative z-10",
+                "text-[10px] font-semibold tracking-tight mt-0.5 transition-colors duration-200 font-sans relative z-10",
                 isActive 
                   ? "text-emerald-600 dark:text-emerald-400" 
-                  : "text-neutral-400 dark:text-neutral-500"
+                  : "text-neutral-500 dark:text-neutral-400"
               )}>
                 {sec.name}
               </span>
@@ -2836,6 +2827,47 @@ export default function App() {
 
   const [activeSection, setActiveSection] = useState('About');
   const [scrollPercent, setScrollPercent] = useState(0);
+  const [isResumeOpen, setIsResumeOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [activeTechFilter, setActiveTechFilter] = useState<string>('all');
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isMuted, setIsMuted] = useState(() => isSoundMuted());
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = React.useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2600);
+  }, []);
+
+  const handleToggleMute = React.useCallback(() => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      setSoundMuted(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleGlobalKeyDown);
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handleScrollPercentage = () => {
@@ -2885,57 +2917,112 @@ export default function App() {
   }, []);
 
   return (
-    <HelmetProvider>
-      <div className="min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white transition-colors duration-300">
-        <Helmet>
-          <title>Dhaval Panchal | Full-Time FullStack Developer &amp; React Specialist</title>
-          <meta name="description" content="Portfolio of Dhaval Panchal, an ambitious FullStack Developer and React Specialist based in Gujarat, India. Specializing in elegant UX, production MERN apps, and GenAI integrations." />
-          <meta name="keywords" content="Dhaval Panchal, Portfolio, FullStack Developer, MERN Stack, React Specialist, Gujarat India UI Web Developer" />
-          
-          {/* OpenGraph / Facebook */}
-          <meta property="og:type" content="website" />
-          <meta property="og:url" content="https://ais-pre-m3mprso6f5z7riitd2tpxt-403389390217.asia-southeast1.run.app" />
-          <meta property="og:title" content="Dhaval Panchal | Full-Time FullStack Developer &amp; React Specialist" />
-          <meta property="og:description" content="Explore Dhaval Panchal's portfolio. Specializing in front-end refinement, MERN backend stacks, and GenAI integrations." />
-          <meta property="og:image" content="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2000&auto=format&fit=crop" />
+    <MotionConfig reducedMotion="user">
+      <HelmetProvider>
+        <div className="min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white transition-colors duration-300">
+          <Helmet>
+            <title>Dhaval Panchal | Full-Time FullStack Developer &amp; React Specialist</title>
+            <meta name="description" content="Portfolio of Dhaval Panchal, an ambitious FullStack Developer and React Specialist based in Gujarat, India. Specializing in elegant UX, production MERN apps, and GenAI integrations." />
+            <meta name="keywords" content="Dhaval Panchal, Portfolio, FullStack Developer, MERN Stack, React Specialist, Gujarat India UI Web Developer" />
+            
+            {/* OpenGraph / Facebook */}
+            <meta property="og:type" content="website" />
+            <meta property="og:url" content="https://ais-pre-m3mprso6f5z7riitd2tpxt-403389390217.asia-southeast1.run.app" />
+            <meta property="og:title" content="Dhaval Panchal | Full-Time FullStack Developer &amp; React Specialist" />
+            <meta property="og:description" content="Explore Dhaval Panchal's portfolio. Specializing in front-end refinement, MERN backend stacks, and GenAI integrations." />
+            <meta property="og:image" content="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2000&auto=format&fit=crop" />
 
-          {/* Twitter */}
-          <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:url" content="https://ais-pre-m3mprso6f5z7riitd2tpxt-403389390217.asia-southeast1.run.app" />
-          <meta name="twitter:title" content="Dhaval Panchal | Full-Time FullStack Developer &amp; React Specialist" />
-          <meta name="twitter:description" content="Explore Dhaval Panchal's portfolio. Specializing in front-end refinement, MERN backend stacks, and GenAI integrations." />
-          <meta name="twitter:image" content="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2000&auto=format&fit=crop" />
-          
-          <link rel="canonical" href="https://ais-pre-m3mprso6f5z7riitd2tpxt-403389390217.asia-southeast1.run.app" />
-        </Helmet>
+            {/* Twitter */}
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:url" content="https://ais-pre-m3mprso6f5z7riitd2tpxt-403389390217.asia-southeast1.run.app" />
+            <meta name="twitter:title" content="Dhaval Panchal | Full-Time FullStack Developer &amp; React Specialist" />
+            <meta name="twitter:description" content="Explore Dhaval Panchal's portfolio. Specializing in front-end refinement, MERN backend stacks, and GenAI integrations." />
+            <meta name="twitter:image" content="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2000&auto=format&fit=crop" />
+            
+            <link rel="canonical" href="https://ais-pre-m3mprso6f5z7riitd2tpxt-403389390217.asia-southeast1.run.app" />
+          </Helmet>
 
-        <Navbar theme={theme} toggleTheme={toggleTheme} />
-        <Hero onSlabClick={(tag) => {
-          setHighlightedTag(tag);
-          const el = document.getElementById('projects');
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth' });
-          }
-        }} />
-        
-        <Features />
-        <Projects highlightedTag={highlightedTag} setHighlightedTag={setHighlightedTag} />
-        <Education />
-        <Skills />
-        <Contact />
-
-        <ScrollToTop />
-        <MobileDock activeSection={activeSection} />
-        
-        {/* Reading Scroll Progress Indicator */}
-        <div className="fixed top-0 left-0 right-0 h-1 bg-transparent z-[60] select-none pointer-events-none">
-          <motion.div
-            className="absolute top-0 left-0 right-0 h-[1.5px] bg-emerald-500 origin-left"
-            style={{ scaleX }}
+          <Navbar
+            theme={theme}
+            toggleTheme={toggleTheme}
+            onOpenResume={() => setIsResumeOpen(true)}
           />
-        </div>
+          <Hero
+            onSlabClick={(tag) => {
+              setHighlightedTag(tag);
+              const el = document.getElementById('projects');
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+            onOpenResume={() => setIsResumeOpen(true)}
+            onNotify={showToast}
+          />
+          
+          <Features />
+          <Projects
+            highlightedTag={highlightedTag}
+            setHighlightedTag={setHighlightedTag}
+            selectedProject={selectedProject}
+            setSelectedProject={setSelectedProject}
+            activeTechFilter={activeTechFilter}
+            setActiveTechFilter={setActiveTechFilter}
+          />
+          <Education />
+          <Skills theme={theme} />
+          <Contact />
 
-      </div>
-    </HelmetProvider>
+          <AnimatePresence>
+            {isResumeOpen && <ResumeModal onClose={() => setIsResumeOpen(false)} />}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {isCommandPaletteOpen && (
+              <CommandPalette
+                onClose={() => setIsCommandPaletteOpen(false)}
+                theme={theme}
+                onToggleTheme={() => toggleTheme()}
+                isMuted={isMuted}
+                onToggleMute={handleToggleMute}
+                onOpenResume={() => setIsResumeOpen(true)}
+                onSelectProject={(project) => setSelectedProject(project)}
+                onSelectTechFilter={(filterId) => {
+                  setHighlightedTag(null);
+                  setActiveTechFilter(filterId);
+                }}
+                onNotify={showToast}
+              />
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {toastMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.96 }}
+                transition={{ duration: 0.18 }}
+                className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-[80] flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-xs font-mono font-semibold shadow-xl border border-neutral-800 dark:border-neutral-200"
+              >
+                <CheckCircle2 size={14} className="text-emerald-400 dark:text-emerald-600 shrink-0" />
+                <span>{toastMessage}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <ScrollToTop />
+          <MobileDock activeSection={activeSection} />
+          
+          {/* Reading Scroll Progress Indicator */}
+          <div className="fixed top-0 left-0 right-0 h-1 bg-transparent z-[60] select-none pointer-events-none">
+            <motion.div
+              className="absolute top-0 left-0 right-0 h-[1.5px] bg-emerald-500 origin-left"
+              style={{ scaleX }}
+            />
+          </div>
+
+        </div>
+      </HelmetProvider>
+    </MotionConfig>
   );
 }
